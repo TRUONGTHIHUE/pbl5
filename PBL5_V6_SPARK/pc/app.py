@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class DesktopApp:
     def __init__(self, root, backend: Backend, port: str, model: Path, camera: int, wifi_only: bool,
-                 start_workers: bool = True, speech: bool = True):
+                 start_workers: bool = True, speech: bool = True, manual_debug: bool = False):
         import tkinter as tk
         from tkinter import ttk, scrolledtext
         self.root, self.backend = root, backend
@@ -55,17 +55,19 @@ class DesktopApp:
                 ttk.Label(info, textvariable=self.vars[key], wraplength=365).grid(row=i, column=1, sticky='w', pady=4)
         self.reveal_button = ttk.Checkbutton(info, text='Hien mat khau 15 giay (khong chup/chia se)', variable=self.show_secret, command=self.toggle_secret)
         self.reveal_button.grid(row=6, column=0, columnspan=2, sticky='w', pady=5)
-        self.preview = ttk.Label(top, text='Camera preview\n--wifi-only: khong mo camera', anchor='center')
+        self.preview = ttk.Label(top, text=('Che do kiem tra Wi-Fi: camera dang tat' if wifi_only else 'Quet the RFID de chon cua hang.\nCamera tu mo khi cua hang san sang.'), anchor='center')
         self.preview.grid(row=1, column=1, rowspan=4, sticky='nsew')
         ttk.Label(top, textvariable=self.vars['status'], wraplength=520, font=('Segoe UI', 10, 'bold')).grid(row=2, column=0, sticky='w', pady=10)
         controls = ttk.Frame(top); controls.grid(row=3, column=0, sticky='ew')
         ttk.Button(controls, text='Quet lai / cap lai Wi-Fi', command=self.retry).pack(side='left', padx=(0,8))
         ttk.Button(controls, text='Cho phep tra lai barcode', command=self.rearm).pack(side='left')
-        manual = ttk.Frame(top); manual.grid(row=4, column=0, sticky='ew', pady=10)
-        ttk.Label(manual, text='Barcode thu cong:').pack(side='left')
-        self.manual = ttk.Entry(manual, width=24); self.manual.pack(side='left', padx=6)
-        self.manual.bind('<Return>', lambda _: self.submit_manual())
-        ttk.Button(manual, text='Tra', command=self.submit_manual).pack(side='left')
+        self.manual = None
+        if manual_debug:
+            manual = ttk.Frame(top); manual.grid(row=4, column=0, sticky='ew', pady=10)
+            ttk.Label(manual, text='Kiem thu: barcode thu cong').pack(side='left')
+            self.manual = ttk.Entry(manual, width=24); self.manual.pack(side='left', padx=6)
+            self.manual.bind('<Return>', lambda _: self.submit_manual())
+            ttk.Button(manual, text='Tra', command=self.submit_manual).pack(side='left')
         ttk.Label(top, textvariable=self.vars['notice'], wraplength=1050).grid(row=5, column=0, columnspan=2, sticky='w', pady=5)
         ttk.Label(top, text='Co IP chi xac nhan Wi-Fi. Firebase duoc truy van bang Internet cua laptop. Khong mo Serial Monitor cung luc.', wraplength=1050).grid(row=6, column=0, columnspan=2, sticky='w')
         ttk.Label(top, text='SAN PHAM CUA CUA HANG DANG CHON', font=('Segoe UI', 10, 'bold')).grid(row=7, column=0, columnspan=2, sticky='w', pady=8)
@@ -112,6 +114,7 @@ class DesktopApp:
         self.blocked.clear(); self.seen_at.clear()
 
     def submit_manual(self):
+        if self.manual is None: return
         self.controller.barcode(self.manual.get(), self.controller.camera_stamp, time.monotonic())
         self.render()
 
@@ -169,6 +172,9 @@ class DesktopApp:
         stamp = self.controller.camera_stamp
         if stamp != self.last_camera_stamp:
             self.blocked.clear(); self.seen_at.clear(); self.last_camera_stamp = stamp
+            if stamp is None:
+                self.photo = None
+                self.preview.configure(image='', text='Cho RFID va ket noi cua hang de quet camera.')
         with self.shared_lock:
             self.shared_key = self.controller.key
             self.shared_stamp = stamp
@@ -185,7 +191,7 @@ class DesktopApp:
         self.controller.commands.clear()
         try:
             frame_stamp, image, readings, captured = self.frames.get_nowait()
-            if image is not None:
+            if image is not None and stamp is not None and frame_stamp == stamp:
                 from PIL import Image, ImageTk
                 picture = Image.fromarray(image); picture.thumbnail((520,350))
                 self.photo = ImageTk.PhotoImage(picture)
@@ -232,7 +238,8 @@ def main():
     parser.add_argument('--backend', choices=('spark','functions'), default='spark')
     parser.add_argument('--config', type=Path)
     parser.add_argument('--no-speech', action='store_true')
-    parser.add_argument('--wifi-only', action='store_true')
+    parser.add_argument('--wifi-only', action='store_true', help='Chi kiem tra Wi-Fi; khong dung khi demo camera')
+    parser.add_argument('--manual-debug', action='store_true', help='Hien o nhap barcode chi de kiem thu')
     parser.add_argument('--test-backend', action='store_true')
     parser.add_argument('--test-rfid')
     args = parser.parse_args()
@@ -253,7 +260,7 @@ def main():
         return
     import tkinter as tk
     root = tk.Tk()
-    DesktopApp(root, backend, args.port, args.model.expanduser().resolve(), args.camera, args.wifi_only, speech=not args.no_speech)
+    DesktopApp(root, backend, args.port, args.model.expanduser().resolve(), args.camera, args.wifi_only, speech=not args.no_speech, manual_debug=args.manual_debug)
     root.mainloop()
 
 if __name__ == '__main__':

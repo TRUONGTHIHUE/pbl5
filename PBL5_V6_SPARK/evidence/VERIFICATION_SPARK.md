@@ -10,3 +10,5 @@
 - Các tài liệu V6 gốc trong docs/ được giữ để tham khảo, không chứng nhận bản Spark.
 
 Rules cập nhật theo Rules website người dùng gửi: giữ get/list/create/update/delete của chủ và nhánh legacy uid, thêm scanner read. 31 kiểm tra Emulator đạt, gồm legacy migration, chặn tự cấp quyền và thu hồi quyền. Owner write products giữ hành vi cũ; barcode string vẫn phải kiểm tra khi nhập dữ liệu.
+
+Cập nhật camera tự động: 45 test Python chạy, 44 PASS, 1 SKIP; hai test mới xác nhận camera chưa mở trước ready và loại khung hình đổi phiên trong inference bằng camera/model giả. GUI smoke đã thử chạy nhưng không có DISPLAY/Xvfb nên không thực hiện được; chi tiết camera_gui_attempt.txt. Chưa có camera/model inference thật trong môi trường này.

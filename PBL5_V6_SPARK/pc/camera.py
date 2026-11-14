@@ -41,29 +41,46 @@ class CameraWorker(threading.Thread):
 
     def run(self) -> None:
         cap = None
+        model = None
         try:
             if not self.model_path.is_file():
-                self.notices.put(('notice', 'Khong thay model. Kiem tra --model; Wi-Fi/manual barcode van dung duoc.'))
+                self.notices.put(('notice', 'Khong thay model barcode_best.pt. Can kiem tra --model de quet camera.'))
                 return
-            import cv2
-            from ultralytics import YOLO
-            from pyzbar.pyzbar import decode
-            model = YOLO(str(self.model_path))
-            cap = cv2.VideoCapture(self.camera_id)
-            if not cap.isOpened():
-                self.notices.put(('notice', 'Khong mo duoc camera. Thu --camera 1; Wi-Fi/manual barcode van dung duoc.'))
-                return
-            self.notices.put(('notice', 'Camera va model da mo. Chi tra barcode khi dung cua hang va Wi-Fi co IP.'))
+            self.notices.put(('notice', 'Camera cho the RFID. Se tu mo sau khi dung cua hang va Wi-Fi co IP.'))
             failures = 0
             while not self.stop.is_set():
                 stamp = self.get_stamp()
+                if stamp is None:
+                    if cap is not None:
+                        cap.release(); cap = None
+                        self.notices.put(('notice', 'Tam dung camera: cho chon lai cua hang va ket noi.'))
+                    self.stop.wait(.1)
+                    continue
+                # Import/load inference runtime only after a usable RFID/store session.
+                import cv2
+                from ultralytics import YOLO
+                from pyzbar.pyzbar import decode
+                if model is None:
+                    self.notices.put(('notice', 'Dang tai model YOLO barcode...'))
+                    model = YOLO(str(self.model_path))
+                if self.get_stamp() != stamp:
+                    continue
+                if cap is None:
+                    cap = cv2.VideoCapture(self.camera_id)
+                    if not cap.isOpened():
+                        self.notices.put(('notice', 'Khong mo duoc camera. Dong chuong trinh va thu --camera 1.'))
+                        return
+                    failures = 0
+                    self.notices.put(('notice', 'Camera YOLO + pyzbar da mo. Dua ma vach vao camera de tu dong tra san pham.'))
                 ok, source = cap.read()
                 if not ok:
                     failures += 1
                     if failures >= 10: raise OSError('camera_read_failed')
                     self.stop.wait(.1); continue
                 failures = 0
-                frame, readings = decode_barcodes(source, model, decode, cv2) if stamp is not None else (source, set())
+                frame, readings = decode_barcodes(source, model, decode, cv2)
+                if self.get_stamp() != stamp:
+                    continue  # Card changed or Wi-Fi lost while inference was running.
                 packet = (stamp, cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), readings, time.monotonic())
                 try: self.frames.put_nowait(packet)
                 except queue.Full:
@@ -74,6 +91,6 @@ class CameraWorker(threading.Thread):
         except ImportError:
             self.notices.put(('notice', 'Thieu thu vien camera/YOLO/pyzbar hoac ZBar DLL. Xem huong dan Windows.'))
         except Exception:
-            self.notices.put(('notice', 'Camera/model/decoder gap loi. Wi-Fi tiep tuc; kiem tra dependency/model va khoi dong lai.'))
+            self.notices.put(('notice', 'Camera/model/decoder gap loi. Can kiem tra dependency/model va khoi dong lai de quet.'))
         finally:
             if cap is not None: cap.release()

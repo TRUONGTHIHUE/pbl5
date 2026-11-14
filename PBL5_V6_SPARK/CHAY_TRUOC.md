@@ -39,3 +39,7 @@ Copy đúng ID cửa hàng của bạn từ Console. rfidStores nằm ở GỐC,
 9. Thêm sản phẩm thật, barcode dạng string. Quét thẻ rồi quét barcode; kiểm tra sản phẩm đúng cửa hàng. Speech cần giọng tiếng Việt trong Windows System.Speech và loa/tai nghe. Chưa có voice thì vẫn dùng được GUI nhưng chưa đạt yêu cầu người mù.
 
 Đọc BAT_DAU_SPARK.md để xử lý lỗi, Rules, âm thanh và giới hạn. Không cần chạy lệnh firebase deploy của bộ V6 cũ. Không gửi spark_config.json cho người khác.
+
+## Cập nhật camera tự động
+Chế độ mặc định `pc/app.py --port COM4`: camera tự mở sau khi RFID chọn đúng cửa hàng và ESP32 báo Wi-Fi có IP. YOLO tìm vùng mã, pyzbar giải mã; Python gửi barcode vào products của store hiện tại. Không cần gõ barcode. Ô nhập tay ẩn mặc định, chỉ mở bằng --manual-debug cho người phát triển. --wifi-only chỉ dành kiểm tra Wi-Fi và không mở camera.
+Đổi thẻ hoặc mất kết nối làm tạm dừng camera, kết quả cũ không áp dụng sang store mới. Camera thật/model/giọng Windows vẫn phải thử trên máy người dùng.

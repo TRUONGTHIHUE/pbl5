@@ -4,6 +4,7 @@ from pathlib import Path
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'pc'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -34,7 +35,8 @@ def fake_usb():
     except queue.Empty:pass
     if app.controller.ready and not submitted:
         submitted=True
-        app.manual.insert(0,'00123456');app.submit_manual()
+        assert app.manual is None
+        app.frames.put((app.controller.camera_stamp, None, {'00123456'}, time.monotonic()))
     root.after(30,fake_usb)
 
 def check():
@@ -59,5 +61,5 @@ root.after(10,fake_usb)
 root.after(1500,check)
 root.mainloop()
 if errors:raise errors[0]
-print('PASS Tk GUI + fake USB/backend + manual barcode + masked/reveal control.')
+print('PASS Tk GUI + fake USB/backend + simulated camera barcode + masked/reveal control.')
 print('This is a simulation, NOT ESP32/camera/live-Firebase validation.')
