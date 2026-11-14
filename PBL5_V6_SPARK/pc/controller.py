@@ -38,6 +38,8 @@ class Controller:
         self.last_snapshot = self.last_poll = self.last_hello = 0.0
         self.attempted_key: tuple | None = None
         self.request_number = 0
+        self.awaiting_fresh_scan = True
+        self.scan_baseline = None
 
     @property
     def key(self) -> tuple:
@@ -62,6 +64,7 @@ class Controller:
         self.connection_id, self.client_id = connection_id, client_id
         self.boot_id = ''; self.generation = None; self.uid = ''; self.wifi = {}
         self.last_snapshot = self.last_poll = self.last_hello = now
+        self.awaiting_fresh_scan = True; self.scan_baseline = None
         self.phase = 'handshake'; self.status = 'Da mo USB. Dang xac nhan firmware V6...'
         self.send('hello')
 
@@ -86,11 +89,30 @@ class Controller:
         if data.get('client_id') != self.client_id:
             if self.ready or self.store or self.boot_id:
                 self.clear_selection(); self.boot_id = ''; self.generation = None
+            self.awaiting_fresh_scan = True; self.scan_baseline = None
             self.phase = 'handshake'; self.status = 'Dong bo lai ESP32; cho hello.'
             if now - self.last_hello >= 1:
                 self.send('hello'); self.last_hello = now
             return
         boot, gen, uid = data['boot_id'], data['generation'], data['rfid_uid']
+        if self.boot_id and boot != self.boot_id:
+            self.clear_selection()
+            self.awaiting_fresh_scan = True; self.scan_baseline = None
+        # V6 firmware may restore its last UID on hello. This is not a new card scan.
+        # Cancel that restored selection and require a subsequent generation.
+        if self.awaiting_fresh_scan:
+            if self.scan_baseline is None or self.scan_baseline[0] != boot:
+                self.clear_selection()
+                self.scan_baseline = (boot, gen)
+                self.boot_id, self.generation, self.uid = boot, gen, ''
+                if uid: self.send('cancel')
+            elif gen > self.scan_baseline[1]:
+                self.awaiting_fresh_scan = False
+            if self.awaiting_fresh_scan:
+                self.wifi = dict(data['wifi'])
+                self.phase = 'awaiting_card'
+                self.status = 'Hay thao the cu ra, sau do quet the cua hang. Chua chon cua hang.'
+                return
         if boot == self.boot_id and self.generation is not None and gen < self.generation:
             return
         new_key = (boot, gen, uid) != (self.boot_id, self.generation, self.uid)
@@ -188,6 +210,9 @@ class Controller:
         return True
 
     def retry(self) -> None:
+        if self.awaiting_fresh_scan:
+            self.status = 'Hay quet the RFID moi. Khong khoi phuc cua hang tu phien cu.'
+            return
         self.send('retry')
         self.clear_selection()
         self.status = 'Da yeu cau quet lai/cap lai cau hinh.'

@@ -24,6 +24,7 @@ def result(sid='shop-a', uid='CD4B1E03', owner='owner-a'):
 class ControllerTests(unittest.TestCase):
     def setUp(self):
         self.c=Controller();self.c.opened('usb1',CLIENT,0)
+        self.c.snapshot('usb1',snapshot(gen=0,uid='',phase='idle'),0.1)
     def resolve_a(self):
         self.c.snapshot('usb1',snapshot(),1)
         job=self.c.resolve_job
@@ -85,6 +86,8 @@ class ControllerTests(unittest.TestCase):
         self.c.snapshot('usb1',snapshot(client='b'*32,phase='ready',sid='shop-a',ready=True),2)
         self.assertFalse(self.c.ready);self.assertIsNone(self.c.store)
         self.c.snapshot('usb1',snapshot(gen=2),3)
+        self.assertIsNone(self.c.resolve_job)
+        self.c.snapshot('usb1',snapshot(gen=3),4)
         self.assertIsNotNone(self.c.resolve_job)
         self.assertEqual(self.c.resolve_job.payload['uid'],'CD4B1E03')
     def test_backend_errors_clear_store_and_send_cancel(self):

@@ -43,3 +43,7 @@ Copy đúng ID cửa hàng của bạn từ Console. rfidStores nằm ở GỐC,
 ## Cập nhật camera tự động
 Chế độ mặc định `pc/app.py --port COM4`: camera tự mở sau khi RFID chọn đúng cửa hàng và ESP32 báo Wi-Fi có IP. YOLO tìm vùng mã, pyzbar giải mã; Python gửi barcode vào products của store hiện tại. Không cần gõ barcode. Ô nhập tay ẩn mặc định, chỉ mở bằng --manual-debug cho người phát triển. --wifi-only chỉ dành kiểm tra Wi-Fi và không mở camera.
 Đổi thẻ hoặc mất kết nối làm tạm dừng camera, kết quả cũ không áp dụng sang store mới. Camera thật/model/giọng Windows vẫn phải thử trên máy người dùng.
+
+## Cập nhật bắt buộc quét mới khi mở chương trình
+Python giờ bỏ thông tin UID cũ ESP32 khôi phục trong RAM lúc kết nối. Mở app -> chưa chọn cửa hàng -> tháo thẻ cũ rồi quét mới -> mới lấy cửa hàng và mở camera. Cập nhật pc/app.py, pc/controller.py và pc/camera.py; không cần nạp lại ESP32 cho thay đổi này.
+Nếu đổi thẻ mà UID không đổi: tháo hết thẻ ra khỏi đầu đọc, chờ 1-2 giây, đưa một thẻ vào; xem terminal RFID_SCAN. Nếu UID đổi nhưng lỗi Firebase: tạo mapping rfidStores/UID_MOI -> storeId đúng và grant của scanner trong authorizedDevices của cửa hàng đó.

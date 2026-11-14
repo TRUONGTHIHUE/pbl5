@@ -18,13 +18,14 @@ root=tk.Tk()
 app=DesktopApp(root,FakeBackend(),'TEST',Path('no-model-needed'),0,True,start_workers=False)
 threading.Thread(target=app.network_worker,daemon=True).start()
 app.events.put(('opened','usb1',CLIENT))
-current=snapshot()
+current=snapshot(gen=0,uid='',phase='idle')
+card_presented=False
 commands=[]
 errors=[]
 submitted=False
 
 def fake_usb():
-    global current,submitted
+    global current,submitted,card_presented
     if app.closed:return
     try:
         while True:
@@ -33,6 +34,9 @@ def fake_usb():
                 current=snapshot(phase='ready',sid='shop-a',ready=True,seq=1)
             app.events.put(('snapshot','usb1',current))
     except queue.Empty:pass
+    if app.controller.phase == 'awaiting_card' and not card_presented:
+        card_presented=True; current=snapshot()
+        app.events.put(('snapshot','usb1',current))
     if app.controller.ready and not submitted:
         submitted=True
         assert app.manual is None

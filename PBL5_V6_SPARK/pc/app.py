@@ -161,7 +161,11 @@ class DesktopApp:
             elif kind == 'snapshot':
                 received_at = event[3] if len(event) > 3 else now
                 if now - received_at <= 5:
+                    previous = (self.controller.boot_id, self.controller.generation, self.controller.uid)
                     self.controller.snapshot(event[1], event[2], received_at)
+                    current = (self.controller.boot_id, self.controller.generation, self.controller.uid)
+                    if current != previous and self.controller.uid:
+                        print('RFID_SCAN uid=' + self.controller.uid + ' generation=' + str(self.controller.generation), flush=True)
             elif kind == 'backend_result':
                 job, result = event[1:]
                 if job.kind == 'resolve': self.controller.resolved(job, result, now)
@@ -212,6 +216,7 @@ class DesktopApp:
                 self.last_spoken_state = state
                 if c.ready and c.store:
                     self.speaker.say((c.key, c.camera_stamp), 'Bạn đang ở cửa hàng ' + c.store['name'] + '. Đã kết nối Wi-Fi. Đưa mã vạch vào camera hoặc nhờ người hỗ trợ nhập mã.')
+                elif c.phase == 'awaiting_card': self.speaker.say((c.key, c.camera_stamp), 'Mời quét thẻ cửa hàng.')
                 elif c.phase == 'waiting_credentials': self.speaker.say((c.key, c.camera_stamp), 'Đã đọc thẻ. Đang tìm cửa hàng.')
                 elif c.phase in ('wifi_failed', 'credentials_timeout', 'backend_error', 'disconnected'):
                     self.speaker.say((c.key, c.camera_stamp), 'Chưa sẵn sàng. Có lỗi kết nối hoặc xác thực. Cần kiểm tra chương trình.')
