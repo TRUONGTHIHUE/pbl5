@@ -21,3 +21,5 @@ Cập nhật phiên RFID: 49 test Python chạy, 48 PASS, 1 SKIP. Thêm 4 test c
 - Actual palm ONNX ran on CPU/OpenCV 4.14.0 against frames 0/10/30 of the public OpenCV Zoo demo GIF and a black image. Anchor table compared to upstream, model SHA verified. See palm_real_model_smoke.txt. Not a user webcam test.
 - Edge TTS generated 26,352 bytes of MP3 for a generic Vietnamese test sentence in this cloud environment after loading the inherited cloud CA. No user data used; not a Windows speaker/playback check. Production uses verified TLS and explicit --speech-engine edge opt-in.
 - No new training of barcode_best.pt. Actual YOLO accuracy/latency, Windows MP3 playback, orientation calibration and real blind-user interaction remain to be tested on user's laptop. Missing speech/model must not be interpreted as successful assistive operation.
+
+Store welcome revision: 70 Python tests run, 69 PASS, 1 SKIP. Five new cases verify ready/auth gating, actual Firestore store name, no heartbeat/reconnect repetition, store changes and rescans. No Windows playback was performed in this revision.

@@ -65,3 +65,6 @@ COM4 là ví dụ; dùng COM thực tế. Nếu camera ở index 1, thêm --came
 Đây là hướng dẫn đặt sản phẩm trước camera trong mô hình ESP32 + RC522 + laptop, không phải hệ thống dẫn đường/nhận diện vị trí an toàn. Phát hiện lòng bàn tay không chứng minh ai sở hữu bàn tay, người đó có mù hay tay đang cầm đúng sản phẩm. Tay có thể bị che khuất; barcode hợp lệ vẫn được phép đọc nếu detector tay bỏ sót. Mã nằm mặt sau/ngoài hình không thể khôi phục bằng YOLO: cần xoay sản phẩm. Chưa huấn luyện model mới và chưa có đánh giá người dùng mù thực tế.
 
 Tải model bàn tay không làm sửa database. Các cửa hàng đã cấu hình tiếp tục dùng như cũ.
+
+## Lời chào cửa hàng
+Sau khi RFID được xác thực, đúng cửa hàng và ESP32 ready, phát: “Bạn đã đến cửa hàng STORE01. Chào mừng bạn đến cửa hàng STORE01. Vui lòng đưa tay cầm sản phẩm vào trước camera để tìm mã vạch.” Tên lấy từ storeName trên Firestore, không cố định STORE01. Ưu tiên lời chào trước kết quả barcode. Không chào lặp theo heartbeat hoặc Wi-Fi reconnect trong cùng lựa chọn thẻ; quét lại thẻ thật hoặc đổi cửa hàng sẽ có lời chào mới. Âm thanh phải hoạt động (SAPI vi-VN hoặc lựa chọn Edge online) mới nghe được.

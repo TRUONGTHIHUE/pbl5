@@ -27,6 +27,20 @@ def product_description(fields):
     return '. '.join(parts) if parts else 'Đã có dữ liệu sản phẩm.'
 
 
+class StoreWelcome:
+    """One arrival per authenticated, ready RFID selection; no Wi-Fi heartbeat repeats."""
+    def __init__(self): self.last_selection = None
+
+    def message(self, selection_key, store, ready):
+        if not ready or not store: return None
+        selection = (selection_key, store['id'])
+        if selection == self.last_selection: return None
+        self.last_selection = selection
+        name = store['name']
+        return ('Bạn đã đến cửa hàng ' + name + '. Chào mừng bạn đến cửa hàng ' + name
+                + '. Vui lòng đưa tay cầm sản phẩm vào trước camera để tìm mã vạch.')
+
+
 class DesktopApp:
     def __init__(self, root, backend: Backend, port: str, model: Path, camera: int, wifi_only: bool,
                  start_workers: bool = True, speech: bool = True, manual_debug: bool = False, mirrored: bool = True, speech_engine: str = 'sapi'):
@@ -44,6 +58,7 @@ class DesktopApp:
         self.shared_key = None
         self.closed = False
         self.last_spoken_state = None
+        self.store_welcome = StoreWelcome()
         self.last_spoken_product = None
         self.speaker = None
         self.blocked: set[str] = set()
@@ -237,12 +252,14 @@ class DesktopApp:
         except queue.Empty: pass
         if self.speaker:
             c = self.controller
+            welcome = self.store_welcome.message(c.key, c.store, c.ready)
+            if welcome:
+                # Finish identifying the store before barcode/product feedback.
+                self.speaker.say((c.key, c.camera_stamp), welcome, priority=5)
             state = (c.key, c.ready, c.phase)
             if state != self.last_spoken_state:
                 self.last_spoken_state = state
-                if c.ready and c.store:
-                    self.speaker.say((c.key, c.camera_stamp), 'Bạn đang ở cửa hàng ' + c.store['name'] + '. Đã kết nối Wi-Fi. Đưa tay cầm sản phẩm vào camera. Chương trình sẽ hướng dẫn tìm mã vạch.')
-                elif c.phase == 'awaiting_card': self.speaker.say((c.key, c.camera_stamp), 'Mời quét thẻ cửa hàng.')
+                if not c.ready and c.phase == 'awaiting_card': self.speaker.say((c.key, c.camera_stamp), 'Mời quét thẻ cửa hàng.')
                 elif c.phase == 'waiting_credentials': self.speaker.say((c.key, c.camera_stamp), 'Đã đọc thẻ. Đang tìm cửa hàng.')
                 elif c.phase in ('wifi_failed', 'credentials_timeout', 'backend_error', 'disconnected'):
                     self.speaker.say((c.key, c.camera_stamp), 'Chưa sẵn sàng. Có lỗi kết nối hoặc xác thực. Cần kiểm tra chương trình.')
