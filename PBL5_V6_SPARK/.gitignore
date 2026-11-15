@@ -24,3 +24,4 @@ migration-report*.json
 
 pc/spark_config.json
 .venv314/
+models/palm_detection_mediapipe_2023feb.onnx

@@ -12,9 +12,24 @@ from transport import SerialWorker
 
 ROOT = Path(__file__).resolve().parent.parent
 
+def product_description(fields):
+    import re
+    parts=[]
+    name=fields.get('name') or fields.get('Tên sản phẩm')
+    if name: parts.append(str(name))
+    price=fields.get('price',fields.get('Giá bán'))
+    if price is not None:
+        text=str(price)
+        if re.fullmatch(r'[0-9]+(?:[,.][0-9]{3})*',text): text=re.sub(r'[,.]','',text)
+        parts.append('Giá '+text+' đồng')
+    life=fields.get('shelfLife',fields.get('Thời gian sử dụng'))
+    if life:parts.append('Thời gian sử dụng ghi trong dữ liệu: '+str(life))
+    return '. '.join(parts) if parts else 'Đã có dữ liệu sản phẩm.'
+
+
 class DesktopApp:
     def __init__(self, root, backend: Backend, port: str, model: Path, camera: int, wifi_only: bool,
-                 start_workers: bool = True, speech: bool = True, manual_debug: bool = False):
+                 start_workers: bool = True, speech: bool = True, manual_debug: bool = False, mirrored: bool = True, speech_engine: str = 'sapi'):
         import tkinter as tk
         from tkinter import ttk, scrolledtext
         self.root, self.backend = root, backend
@@ -37,7 +52,8 @@ class DesktopApp:
         self.last_identity = None
         self.last_product_text = ''
         self.photo = None
-        self.vars = {k: tk.StringVar(root, '') for k in ('status','rfid','store','owner','ssid','password','wifi','notice')}
+        self.vars = {k: tk.StringVar(root, '') for k in ('status','rfid','store','owner','ssid','password','wifi','notice','guidance','audio')}
+        self.vars['audio'].set('Am thanh: '+speech_engine if speech else 'Am thanh dang tat (--no-speech).')
         self.show_secret = tk.BooleanVar(root, False)
         root.title('PBL5 UNIFIED V6 - RFID / Wi-Fi / Barcode')
         root.geometry('1120x780'); root.minsize(900, 620)
@@ -69,21 +85,22 @@ class DesktopApp:
             self.manual.bind('<Return>', lambda _: self.submit_manual())
             ttk.Button(manual, text='Tra', command=self.submit_manual).pack(side='left')
         ttk.Label(top, textvariable=self.vars['notice'], wraplength=1050).grid(row=5, column=0, columnspan=2, sticky='w', pady=5)
-        ttk.Label(top, text='Co IP chi xac nhan Wi-Fi. Firebase duoc truy van bang Internet cua laptop. Khong mo Serial Monitor cung luc.', wraplength=1050).grid(row=6, column=0, columnspan=2, sticky='w')
+        ttk.Label(top, textvariable=self.vars['guidance'], wraplength=1050, font=('Segoe UI',11,'bold')).grid(row=6, column=0, columnspan=2, sticky='w')
         ttk.Label(top, text='SAN PHAM CUA CUA HANG DANG CHON', font=('Segoe UI', 10, 'bold')).grid(row=7, column=0, columnspan=2, sticky='w', pady=8)
         self.details = scrolledtext.ScrolledText(top, height=15, wrap='word', font=('Consolas', 10), state='disabled')
         self.details.grid(row=8, column=0, columnspan=2, sticky='nsew')
+        ttk.Label(top,textvariable=self.vars['audio'],wraplength=1050).grid(row=9,column=0,columnspan=2,sticky='w',pady=4)
         root.protocol('WM_DELETE_WINDOW', self.close)
         if start_workers:
             if speech:
                 from speaker import Speaker
-                self.speaker = Speaker(self.stop, self.get_identity, self.events)
+                self.speaker = Speaker(self.stop, self.get_identity, self.events, engine=speech_engine)
                 self.speaker.start()
             SerialWorker(port, self.events, self.outbound, self.stop).start()
             for _ in range(2): threading.Thread(target=self.network_worker, daemon=True).start()
             if not wifi_only:
                 from camera import CameraWorker
-                CameraWorker(model, camera, self.frames, self.events, self.stop, self.get_stamp).start()
+                CameraWorker(model, camera, self.frames, self.events, self.stop, self.get_stamp, mirrored=mirrored).start()
         self.render(); root.after(40, self.tick)
 
     def get_identity(self):
@@ -171,11 +188,20 @@ class DesktopApp:
                 if job.kind == 'resolve': self.controller.resolved(job, result, now)
                 else: self.controller.product_result(job, result)
             elif kind == 'backend_error': self.controller.failed(event[1], event[2])
+            elif kind == 'scan_hint':
+                hint_stamp, hint_code, hint_text, captured = event[1:]
+                if hint_stamp == self.controller.camera_stamp and self.controller.ready and now-captured<3:
+                    self.vars['guidance'].set(hint_text)
+                    if self.speaker and (hint_code=='decoded' or self.controller.product_job is None):
+                        self.speaker.say((self.controller.key,self.controller.camera_stamp),hint_text,
+                                         priority=4 if hint_code=='decoded' else 0)
+            elif kind == 'audio_status': self.vars['audio'].set(event[1])
             elif kind == 'notice': self.vars['notice'].set(event[1])
         self.controller.tick(now)
         stamp = self.controller.camera_stamp
         if stamp != self.last_camera_stamp:
             self.blocked.clear(); self.seen_at.clear(); self.last_camera_stamp = stamp
+            self.vars['guidance'].set('')
             if stamp is None:
                 self.photo = None
                 self.preview.configure(image='', text='Cho RFID va ket noi cua hang de quet camera.')
@@ -215,7 +241,7 @@ class DesktopApp:
             if state != self.last_spoken_state:
                 self.last_spoken_state = state
                 if c.ready and c.store:
-                    self.speaker.say((c.key, c.camera_stamp), 'Bạn đang ở cửa hàng ' + c.store['name'] + '. Đã kết nối Wi-Fi. Đưa mã vạch vào camera hoặc nhờ người hỗ trợ nhập mã.')
+                    self.speaker.say((c.key, c.camera_stamp), 'Bạn đang ở cửa hàng ' + c.store['name'] + '. Đã kết nối Wi-Fi. Đưa tay cầm sản phẩm vào camera. Chương trình sẽ hướng dẫn tìm mã vạch.')
                 elif c.phase == 'awaiting_card': self.speaker.say((c.key, c.camera_stamp), 'Mời quét thẻ cửa hàng.')
                 elif c.phase == 'waiting_credentials': self.speaker.say((c.key, c.camera_stamp), 'Đã đọc thẻ. Đang tìm cửa hàng.')
                 elif c.phase in ('wifi_failed', 'credentials_timeout', 'backend_error', 'disconnected'):
@@ -226,8 +252,8 @@ class DesktopApp:
                     self.last_spoken_product = product_key
                     if c.product['status'] == 'found':
                         f = c.product['fields']
-                        self.speaker.say((c.key, c.camera_stamp), 'Cửa hàng ' + c.store['name'] + '. ' + '. '.join(str(k) + ': ' + str(v) for k,v in f.items()))
-                    else: self.speaker.say((c.key, c.camera_stamp), 'Không tìm thấy sản phẩm trong cửa hàng này.' if c.product['status']=='not_found' else 'Có mã vạch trùng. Cần kiểm tra dữ liệu.')
+                        self.speaker.say((c.key, c.camera_stamp), 'Đã tìm thấy sản phẩm trong cửa hàng ' + c.store['name'] + '. ' + product_description(f), priority=4)
+                    else: self.speaker.say((c.key, c.camera_stamp), 'Không tìm thấy sản phẩm trong cửa hàng này.' if c.product['status']=='not_found' else 'Có mã vạch trùng. Cần kiểm tra dữ liệu.', priority=4)
         self.render(); self.root.after(40, self.tick)
 
     def close(self):
@@ -243,6 +269,8 @@ def main():
     parser.add_argument('--backend', choices=('spark','functions'), default='spark')
     parser.add_argument('--config', type=Path)
     parser.add_argument('--no-speech', action='store_true')
+    parser.add_argument('--speech-engine', choices=('sapi','edge'), default='sapi', help='edge: giong Viet online Microsoft, gui van ban can doc qua Internet')
+    parser.add_argument('--no-mirror', action='store_true', help='Tat hinh lat guong; can kiem thu lai huong trai/phai')
     parser.add_argument('--wifi-only', action='store_true', help='Chi kiem tra Wi-Fi; khong dung khi demo camera')
     parser.add_argument('--manual-debug', action='store_true', help='Hien o nhap barcode chi de kiem thu')
     parser.add_argument('--test-backend', action='store_true')
@@ -265,7 +293,7 @@ def main():
         return
     import tkinter as tk
     root = tk.Tk()
-    DesktopApp(root, backend, args.port, args.model.expanduser().resolve(), args.camera, args.wifi_only, speech=not args.no_speech, manual_debug=args.manual_debug)
+    DesktopApp(root, backend, args.port, args.model.expanduser().resolve(), args.camera, args.wifi_only, speech=not args.no_speech, manual_debug=args.manual_debug, mirrored=not args.no_mirror, speech_engine=args.speech_engine)
     root.mainloop()
 
 if __name__ == '__main__':

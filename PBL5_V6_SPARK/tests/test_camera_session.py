@@ -28,7 +28,10 @@ class CameraSessionTests(unittest.TestCase):
                 if changed_during_decode:
                     worker.join(timeout=2);self.assertFalse(worker.is_alive());self.assertTrue(frames.empty())
                 else:
+                    import time
+                    deadline=time.monotonic()+2
                     packet=frames.get(timeout=2)
+                    while not packet[2] and time.monotonic()<deadline: packet=frames.get(timeout=2)
                     self.assertEqual(packet[0],('store-a',1));self.assertEqual(packet[2],{'00123'})
                 cv2.VideoCapture.assert_called_once();yolo.assert_called_once()
             finally:

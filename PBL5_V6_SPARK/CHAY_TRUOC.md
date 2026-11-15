@@ -47,3 +47,6 @@ Chế độ mặc định `pc/app.py --port COM4`: camera tự mở sau khi RFID
 ## Cập nhật bắt buộc quét mới khi mở chương trình
 Python giờ bỏ thông tin UID cũ ESP32 khôi phục trong RAM lúc kết nối. Mở app -> chưa chọn cửa hàng -> tháo thẻ cũ rồi quét mới -> mới lấy cửa hàng và mở camera. Cập nhật pc/app.py, pc/controller.py và pc/camera.py; không cần nạp lại ESP32 cho thay đổi này.
 Nếu đổi thẻ mà UID không đổi: tháo hết thẻ ra khỏi đầu đọc, chờ 1-2 giây, đưa một thẻ vào; xem terminal RFID_SCAN. Nếu UID đổi nhưng lỗi Firebase: tạo mapping rfidStores/UID_MOI -> storeId đúng và grant của scanner trong authorizedDevices của cửa hàng đó.
+
+## Hướng dẫn tay/camera mới
+Đọc HUONG_DAN_TAY_CAMERA.md. Cài requirements-guide.txt nếu chọn giọng Việt online; chạy setup_hand_model.py để tải detector lòng bàn tay. Giữ nguyên đăng ký máy quét và Firebase. Mặc định âm thanh SAPI offline; dùng --speech-engine edge chỉ khi đồng ý TTS online và đã thử nghe bằng pc/test_voice.py.

@@ -14,3 +14,10 @@ Rules cập nhật theo Rules website người dùng gửi: giữ get/list/creat
 Cập nhật camera tự động: 45 test Python chạy, 44 PASS, 1 SKIP; hai test mới xác nhận camera chưa mở trước ready và loại khung hình đổi phiên trong inference bằng camera/model giả. GUI smoke đã thử chạy nhưng không có DISPLAY/Xvfb nên không thực hiện được; chi tiết camera_gui_attempt.txt. Chưa có camera/model inference thật trong môi trường này.
 
 Cập nhật phiên RFID: 49 test Python chạy, 48 PASS, 1 SKIP. Thêm 4 test chống tự chọn cửa hàng khi mở app, yêu cầu quét vật lý mới, quét lại cùng UID và đổi UID sang cửa hàng mới. Sửa phía Python, firmware cũ V6 giữ nguyên. Kiểm thử bằng snapshot giả, chưa thử board thật ở môi trường sửa code.
+
+## Camera guidance revision
+
+- Python: 65 chạy, 64 PASS, 1 SKIP (synthetic ZBar optional runtime). Includes consensus, ambiguity, hand availability, direction/mirror geometry, guidance debounce, audio priority/session cancellation and barcode checksum tests. Camera/YOLO/hand values in unit tests are fake.
+- Actual palm ONNX ran on CPU/OpenCV 4.14.0 against frames 0/10/30 of the public OpenCV Zoo demo GIF and a black image. Anchor table compared to upstream, model SHA verified. See palm_real_model_smoke.txt. Not a user webcam test.
+- Edge TTS generated 26,352 bytes of MP3 for a generic Vietnamese test sentence in this cloud environment after loading the inherited cloud CA. No user data used; not a Windows speaker/playback check. Production uses verified TLS and explicit --speech-engine edge opt-in.
+- No new training of barcode_best.pt. Actual YOLO accuracy/latency, Windows MP3 playback, orientation calibration and real blind-user interaction remain to be tested on user's laptop. Missing speech/model must not be interpreted as successful assistive operation.

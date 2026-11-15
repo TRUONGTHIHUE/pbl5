@@ -17,3 +17,11 @@ ESP-IDF, abobija/rc522, cJSON, pyserial, OpenCV, Ultralytics/Torch, pyzbar/ZBar,
 Pillow, firebase-admin, firebase-functions và dependency bắc cầu.
 Bộ này không phát hành lại SDK/compiler, thư viện hệ thống hoặc font.
 Các test dùng ReportLab để tạo ảnh barcode tổng hợp, không chứa ảnh khách hàng.
+
+Palm inference/postprocessing: adapted from OpenCV Zoo MPPalmDet, commit
+48b10fa505aeb51fbd127fc60a5c660040e823b7, Apache-2.0.
+https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/palm_detection_mediapipe
+License: third_party/OPENCV_ZOO_PALM_LICENSE.txt. Local implementation generates
+anchors instead of embedding the table, converts NMS boxes to xywh, clips boxes,
+and returns normalized palm boxes only. Palm ONNX is downloaded separately with
+pinned SHA256 by pc/setup_hand_model.py. No new model training is claimed.
