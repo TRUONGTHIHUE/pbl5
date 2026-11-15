@@ -78,7 +78,6 @@ class Speaker(threading.Thread):
             if process is not None and process.poll() is None:process.kill();process.wait()
 
     def _edge(self,item):
-        import ctypes
         import edge_tts
         async def generate(path):
             await asyncio.wait_for(edge_tts.Communicate(item[3],'vi-VN-HoaiMyNeural',proxy=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')).save(str(path)),timeout=20)
@@ -86,25 +85,8 @@ class Speaker(threading.Thread):
             path=Path(tmp)/'speech.mp3'
             asyncio.run(generate(path))
             if self._interrupted(item):return False
-            send=ctypes.windll.winmm.mciSendStringW
-            send.argtypes=[ctypes.c_wchar_p,ctypes.c_wchar_p,ctypes.c_uint,ctypes.c_void_p]
-            send.restype=ctypes.c_uint
-            def mci(command):
-                buffer=ctypes.create_unicode_buffer(256)
-                code=send(command,buffer,256,0)
-                if code:raise OSError('windows_mp3_playback_failed')
-                return buffer.value
-            opened=False
-            try:
-                mci('open "'+str(path)+'" type mpegvideo alias pbl5speech');opened=True
-                mci('play pbl5speech');started=time.monotonic()
-                completed=True
-                while mci('status pbl5speech mode')=='playing':
-                    if self.stop.wait(.1) or self._interrupted(item) or time.monotonic()-started>30:
-                        completed=False;break
-                return completed
-            finally:
-                if opened:send('close pbl5speech',None,0,0)
+            from windows_audio import play_mp3
+            return play_mp3(path,cancel=lambda:self._interrupted(item),timeout=30)
 
     def run(self):
         if not self.enabled:return
@@ -119,6 +101,13 @@ class Speaker(threading.Thread):
                     raise OSError('speech_not_completed')
                 if completed and self.enabled and self._valid(item):
                     self.notices.put(('audio_status','Da gui am thanh qua '+self.engine+'. Can nguoi ho tro kiem tra nghe ro bang loa/tai nghe.'))
-            except Exception:
-                # No arbitrary service responses/credentials in GUI or logs.
-                self.notices.put(('audio_status','Khong phat duoc giong noi. Kiem tra loa/voice; voi Edge can Internet va requirements-guide.txt.'))
+            except Exception as error:
+                # Class/status/numeric playback code only; no URL, service body or secret.
+                code = type(error).__name__
+                numeric = getattr(error,'code',None)
+                status = getattr(error,'status',None)
+                if isinstance(numeric,int): code += ' code=' + str(numeric)
+                if isinstance(status,int): code += ' HTTP=' + str(status)
+                message = 'LOI AM THANH [' + self.engine + ']: ' + code + '. Chay pc/diagnose_audio.py de kiem tra.'
+                print(message,flush=True)
+                self.notices.put(('audio_status',message))

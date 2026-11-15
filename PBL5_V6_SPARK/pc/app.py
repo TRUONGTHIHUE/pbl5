@@ -70,7 +70,8 @@ class DesktopApp:
         self.vars = {k: tk.StringVar(root, '') for k in ('status','rfid','store','owner','ssid','password','wifi','notice','guidance','audio')}
         self.vars['audio'].set('Am thanh: '+speech_engine if speech else 'Am thanh dang tat (--no-speech).')
         self.show_secret = tk.BooleanVar(root, False)
-        root.title('PBL5 UNIFIED V6 - RFID / Wi-Fi / Barcode')
+        root.title('PBL5 UNIFIED V6 - RFID / Wi-Fi / Barcode | Am thanh: '+(speech_engine if speech else 'tat'))
+        print('AUDIO_ENGINE='+speech_engine+' SPEECH_ENABLED='+str(speech),flush=True)
         root.geometry('1120x780'); root.minsize(900, 620)
         top = ttk.Frame(root, padding=12); top.pack(fill='both', expand=True)
         top.columnconfigure(0, weight=1); top.columnconfigure(1, weight=1); top.rowconfigure(8, weight=1)
@@ -99,12 +100,13 @@ class DesktopApp:
             self.manual = ttk.Entry(manual, width=24); self.manual.pack(side='left', padx=6)
             self.manual.bind('<Return>', lambda _: self.submit_manual())
             ttk.Button(manual, text='Tra', command=self.submit_manual).pack(side='left')
-        ttk.Label(top, textvariable=self.vars['notice'], wraplength=1050).grid(row=5, column=0, columnspan=2, sticky='w', pady=5)
+        notices_panel=ttk.Frame(top);notices_panel.grid(row=5,column=0,columnspan=2,sticky='ew',pady=5)
+        ttk.Label(notices_panel,textvariable=self.vars['notice'],wraplength=1050).pack(anchor='w')
+        ttk.Label(notices_panel,textvariable=self.vars['audio'],wraplength=1050).pack(anchor='w')
         ttk.Label(top, textvariable=self.vars['guidance'], wraplength=1050, font=('Segoe UI',11,'bold')).grid(row=6, column=0, columnspan=2, sticky='w')
         ttk.Label(top, text='SAN PHAM CUA CUA HANG DANG CHON', font=('Segoe UI', 10, 'bold')).grid(row=7, column=0, columnspan=2, sticky='w', pady=8)
         self.details = scrolledtext.ScrolledText(top, height=15, wrap='word', font=('Consolas', 10), state='disabled')
         self.details.grid(row=8, column=0, columnspan=2, sticky='nsew')
-        ttk.Label(top,textvariable=self.vars['audio'],wraplength=1050).grid(row=9,column=0,columnspan=2,sticky='w',pady=4)
         root.protocol('WM_DELETE_WINDOW', self.close)
         if start_workers:
             if speech:

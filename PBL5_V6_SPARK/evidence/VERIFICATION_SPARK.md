@@ -23,3 +23,5 @@ Cập nhật phiên RFID: 49 test Python chạy, 48 PASS, 1 SKIP. Thêm 4 test c
 - No new training of barcode_best.pt. Actual YOLO accuracy/latency, Windows MP3 playback, orientation calibration and real blind-user interaction remain to be tested on user's laptop. Missing speech/model must not be interpreted as successful assistive operation.
 
 Store welcome revision: 70 Python tests run, 69 PASS, 1 SKIP. Five new cases verify ready/auth gating, actual Firestore store name, no heartbeat/reconnect repetition, store changes and rescans. No Windows playback was performed in this revision.
+
+Audio diagnostics revision: 73 Python tests run, 72 PASS, 1 SKIP. New MCI fake-API tests cover completion, numeric errors and cancellation/close. No actual Windows speaker/device was available. Read-only diagnose_audio.py now separates fixed-text TTS generation from MP3 playback and reports hand runtime/model availability.

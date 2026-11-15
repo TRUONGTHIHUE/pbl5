@@ -68,3 +68,7 @@ Tải model bàn tay không làm sửa database. Các cửa hàng đã cấu hì
 
 ## Lời chào cửa hàng
 Sau khi RFID được xác thực, đúng cửa hàng và ESP32 ready, phát: “Bạn đã đến cửa hàng STORE01. Chào mừng bạn đến cửa hàng STORE01. Vui lòng đưa tay cầm sản phẩm vào trước camera để tìm mã vạch.” Tên lấy từ storeName trên Firestore, không cố định STORE01. Ưu tiên lời chào trước kết quả barcode. Không chào lặp theo heartbeat hoặc Wi-Fi reconnect trong cùng lựa chọn thẻ; quét lại thẻ thật hoặc đổi cửa hàng sẽ có lời chào mới. Âm thanh phải hoạt động (SAPI vi-VN hoặc lựa chọn Edge online) mới nghe được.
+
+## Khi không nghe âm thanh
+Đóng app rồi chạy `.venv314\Scripts\python.exe pc\diagnose_audio.py --open-player`. Công cụ không đọc cấu hình Firebase hoặc hình webcam; nó kiểm tra model tay, gọi tiếng beep, tạo file MP3 với câu thử cố định qua Edge TTS, thử phát MCI và mở trình phát Windows. Gửi kết quả terminal thay vì chỉ ảnh GUI. File MP3 được giữ tại work/audio_diagnostic/test_vi.mp3 để thử riêng.
+Đọc HAND_MODEL_MISSING/HAND_RUNTIME_ERROR và TTS_GENERATION_ERROR/PLAYBACK_ERROR để phân biệt model tay, tạo tiếng nói và phát loa. Khung xanh giữa hình là vùng căn giữa, không phải box nhận diện tay/khuôn mặt; lòng bàn tay được đánh dấu bằng box xanh dương khi detector sẵn sàng.
