@@ -1,0 +1,7 @@
+Model SHA256: 78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c
+Generated anchors match upstream table (2016 anchors).
+OpenCV 4.14.0 public upstream sample frame 0 palms 1
+OpenCV 4.14.0 public upstream sample frame 10 palms 1
+OpenCV 4.14.0 public upstream sample frame 30 palms 0
+Black image: zero palms. Actual ONNX inference on CPU passed.
+This is NOT the user camera, a usability study, or proof of product-in-hand association.
