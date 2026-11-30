@@ -197,13 +197,13 @@ def build_report():
     doc.add_page_break()
 
     add_heading(doc, "1. GIỚI THIỆU VÀ MỤC TIÊU", 1)
-    add_body(doc, "Bài toán đặt ra là dự đoán một sinh viên có qua môn Toán hay không dựa trên bốn nhóm thông tin: học tập, lối sống, gia đình và mối quan hệ. Đây là bài toán phân lớp nhị phân. Mô hình được lựa chọn là Support Vector Machine với RBF kernel, phù hợp khi ranh giới giữa hai lớp có thể phi tuyến.")
-    add_body(doc, "Các mục tiêu thực hiện gồm: (1) mô tả và kiểm tra dữ liệu; (2) gán nhãn theo điểm G3; (3) phân tích mối liên hệ giữa từng đặc trưng và nhãn; (4) xây dựng pipeline tiền xử lý không gây rò rỉ dữ liệu; (5) tìm C và gamma bằng 5-fold cross-validation; và (6) so sánh khả năng dự đoán của bốn nhóm đặc trưng.")
-    add_body(doc, "Phạm vi: chỉ sử dụng dữ liệu môn Toán (student-mat.csv). Các điểm G1 và G2 không nằm trong bốn nhóm do đề bài quy định, vì vậy không được dùng để huấn luyện. Cách làm này cũng giúp đánh giá riêng ảnh hưởng của các nhóm đặc trưng xã hội và hành vi, thay vì dựa trực tiếp vào điểm các kỳ trước.")
+    add_body(doc, "Bài này xây dựng mô hình dự đoán sinh viên qua môn Toán từ bốn nhóm thông tin: học tập, lối sống, gia đình và mối quan hệ. Đầu ra chỉ có hai lớp pass và fail nên đây là bài toán phân lớp nhị phân. Mô hình được sử dụng là SVM với RBF kernel.")
+    add_body(doc, "Các bước em thực hiện gồm kiểm tra dữ liệu, tạo nhãn từ điểm G3, phân tích từng feature, tiền xử lý dữ liệu, tìm C và gamma bằng 5-fold cross-validation, sau đó so sánh kết quả của bốn nhóm feature. Kết quả được đánh giá bằng Accuracy, Precision, Recall, F1-score và ma trận nhầm lẫn.")
+    add_body(doc, "Theo yêu cầu đề bài, dữ liệu chỉ lấy từ file môn Toán student-mat.csv. Hai cột G1 và G2 không thuộc bốn nhóm feature được chỉ định nên không được đưa vào mô hình. G3 chỉ dùng để tạo nhãn, không dùng làm đầu vào dự đoán.")
 
     add_heading(doc, "2. PHÂN TÍCH DỮ LIỆU", 1)
     add_heading(doc, "2.1. Nguồn và cấu trúc dữ liệu", 2)
-    add_body(doc, "Dữ liệu được lấy từ bộ Student Performance của UCI Machine Learning Repository do Paulo Cortez và Alice Maria Gonçalves Silva công bố. File môn Toán có 395 mẫu và 33 cột gốc. Dữ liệu không có giá trị thiếu và không có dòng trùng hoàn toàn.")
+    add_body(doc, "Dữ liệu sử dụng là Student Performance của UCI Machine Learning Repository. File student-mat.csv có 395 dòng và 33 cột. Sau khi kiểm tra bằng pandas, dữ liệu không có giá trị thiếu và không có dòng trùng.")
     add_table(doc, ["Thuộc tính", "Giá trị"], [
         ["Số mẫu", "395"],
         ["Số cột gốc", "33"],
@@ -223,7 +223,7 @@ def build_report():
     add_caption(doc, "Bảng 2. Danh sách 33 cột gốc và vai trò sử dụng")
     add_picture(doc, "label_distribution.png", 5.7,
                 "Hình 1. Phân bố nhãn pass/fail theo điểm G3")
-    add_body(doc, "Dữ liệu lệch về lớp pass: cứ khoảng ba sinh viên thì có hai sinh viên qua môn. Vì vậy, chỉ nhìn Accuracy có thể gây hiểu nhầm. Một mô hình luôn dự đoán pass đã đạt Accuracy 67,09% và F1 của lớp pass khoảng 0,803. Báo cáo đồng thời Accuracy, Precision, Recall, F1-score và ma trận nhầm lẫn để phát hiện trường hợp này.")
+    add_body(doc, "Trong 395 mẫu có 265 mẫu pass và 130 mẫu fail. Lớp pass chiếm 67,09%, vì vậy dữ liệu bị lệch lớp. Nếu dự đoán tất cả mẫu là pass thì Accuracy đã đạt 67,09% và F1 của lớp pass khoảng 0,803. Do đó, khi đọc kết quả cần xem thêm Precision, Recall và ma trận nhầm lẫn, không chỉ dựa vào Accuracy hoặc F1.")
 
     add_heading(doc, "2.2. Bốn nhóm đặc trưng", 2)
     groups = [
@@ -234,7 +234,7 @@ def build_report():
     ]
     add_table(doc, ["Nhóm", "Danh sách đặc trưng"], groups, widths=[4, 12], font_size=9)
     add_caption(doc, "Bảng 3. Phân nhóm đặc trưng theo yêu cầu đề bài")
-    add_body(doc, "Các biến yes/no và biến định danh (ví dụ Mjob, Fjob, guardian) được xem là categorical. Các biến số đếm hoặc thang thứ bậc được xử lý như numeric. Việc phân loại này quyết định phép kiểm định và phương pháp tiền xử lý ở các phần tiếp theo.")
+    add_body(doc, "Các biến yes/no và biến định danh như Mjob, Fjob, guardian được xếp vào loại categorical. Các biến số đếm hoặc có thang điểm được xử lý ở dạng numeric. Categorical được kiểm định chi-square và one-hot encoding; numeric được phân tích tương quan và MinMax scaling.")
 
     add_heading(doc, "2.2.1. Ý nghĩa của từng đặc trưng", 3)
     feature_meanings = {
@@ -291,7 +291,7 @@ def build_report():
     add_picture(doc, "categorical_pass_rates.png", 6.4,
                 "Hình 2. Tỷ lệ pass theo từng mức của feature categorical")
     doc.add_page_break()
-    add_body(doc, "Tại mức ý nghĩa α = 0,05, chỉ biến higher có mối liên hệ có ý nghĩa thống kê với kết quả qua môn (χ² = 8,353; p = 0,00385). Nhóm mong muốn học lên cao có tỷ lệ pass lớn hơn rõ rệt. Romantic, schoolsup và guardian có p-value gần 0,05 nhưng chưa đủ bằng chứng để kết luận trong mẫu hiện tại. Các kết quả là phân tích đơn biến và chưa hiệu chỉnh cho việc thực hiện nhiều phép kiểm định, nên cần diễn giải thận trọng.")
+    add_body(doc, "Với ngưỡng α = 0,05, chỉ feature higher có p-value nhỏ hơn 0,05 (χ² = 8,353; p = 0,00385). Điều này cho thấy higher có liên hệ với nhãn pass/fail trong tập dữ liệu đang xét. Romantic, schoolsup và guardian có p-value gần 0,05 nhưng vẫn chưa đạt ngưỡng. Các feature còn lại chưa cho thấy mối liên hệ có ý nghĩa thống kê. Kết quả này chỉ thể hiện sự liên hệ, không chứng minh quan hệ nguyên nhân.")
 
     add_heading(doc, "2.4. Phân tích đặc trưng numeric", 2)
     num_rows = []
@@ -306,24 +306,24 @@ def build_report():
     add_caption(doc, "Bảng 9. Tương quan point-biserial giữa feature numeric và nhãn")
     add_picture(doc, "numeric_boxplots.png", 6.4,
                 "Hình 3. Boxplot của các feature numeric theo nhãn")
-    add_body(doc, "Failures có tương quan âm mạnh nhất trong các biến được chọn (r = -0,338; p < 0,001): nhóm fail có số lần trượt trước đó trung bình 0,692, cao hơn nhóm pass (0,158). Goout cũng tương quan âm có ý nghĩa (r = -0,183; p < 0,001). Medu và Fedu có tương quan dương nhưng yếu. Các hệ số còn lại nhỏ và không có ý nghĩa thống kê ở mức 5%. Tương quan không đồng nghĩa với quan hệ nhân quả.")
+    add_body(doc, "Failures có độ lớn tương quan cao nhất (r = -0,338; p < 0,001). Giá trị trung bình của failures ở nhóm fail là 0,692, trong khi nhóm pass là 0,158. Goout cũng có tương quan âm với nhãn (r = -0,183; p < 0,001). Medu và Fedu có tương quan dương nhưng hệ số nhỏ. Các feature numeric còn lại có p-value lớn hơn 0,05 nên chưa đủ cơ sở kết luận có liên hệ với nhãn.")
 
     add_heading(doc, "3. PHƯƠNG PHÁP XÂY DỰNG MÔ HÌNH SVM-RBF", 1)
     add_heading(doc, "3.1. Chia dữ liệu thành 5 fold", 2)
-    add_body(doc, "Dữ liệu được chia bằng StratifiedKFold gồm 5 fold, có xáo trộn với random_state = 42. Mỗi lượt sử dụng một fold làm validation và bốn fold còn lại làm train. Stratification giữ tỷ lệ pass/fail gần như bằng nhau giữa các fold. Mỗi fold validation có 79 mẫu, gồm 53 pass và 26 fail; train có 316 mẫu.")
+    add_body(doc, "Em sử dụng StratifiedKFold với 5 fold, shuffle=True và random_state=42. Ở mỗi lượt, một fold được dùng để validation và bốn fold còn lại dùng để train. Cách chia stratified giữ số mẫu pass/fail bằng nhau giữa các fold. Mỗi tập validation có 79 mẫu gồm 53 pass và 26 fail; tập train có 316 mẫu.")
     add_bullet(doc, "Lượt 1: fold 1 validation; fold 2–5 train.")
     add_bullet(doc, "Lượt 2: fold 2 validation; fold 1, 3–5 train.")
     add_bullet(doc, "Tiếp tục xoay vòng đến khi mỗi fold đã làm validation đúng một lần.")
 
     add_heading(doc, "3.2. Feature engineering không gây rò rỉ dữ liệu", 2)
-    add_body(doc, "Với từng nhóm đặc trưng, một Pipeline được tạo gồm ColumnTransformer và SVC. OneHotEncoder xử lý biến categorical; MinMaxScaler đưa biến numeric về cùng thang đo. Toàn bộ encoder và scaler chỉ được fit trên phần train của từng fold rồi mới biến đổi validation. Cách này ngăn thông tin của validation lọt vào quá trình huấn luyện.")
+    add_body(doc, "Mỗi nhóm feature dùng một Pipeline gồm ColumnTransformer và SVC. OneHotEncoder chuyển các giá trị categorical thành các cột nhị phân. MinMaxScaler chuẩn hóa các feature numeric. Encoder và scaler được fit trên tập train của từng fold, sau đó mới áp dụng cho validation để tránh rò rỉ dữ liệu.")
     add_bullet(doc, "Categorical: one-hot encoding, handle_unknown='ignore'.")
     add_bullet(doc, "Numeric: MinMax scaling về khoảng quan sát được trong train.")
     add_bullet(doc, "Mô hình: SVC(kernel='rbf'), không tự thêm class_weight vì đề bài không yêu cầu.")
 
     add_heading(doc, "3.3. Grid search và tiêu chí đánh giá", 2)
-    add_body(doc, "Grid search kiểm tra 20 tổ hợp cho mỗi nhóm: C ∈ {0,01; 0,1; 1; 10; 100} và gamma ∈ {0,001; 0,01; 0,1; 1}. Với bốn nhóm và năm fold, quá trình thực hiện 400 lượt fit. F1-score validation trung bình được dùng làm tiêu chí refit vì kết hợp Precision và Recall; Accuracy, Precision, Recall và F1-score đều được báo cáo. Trong đề có cụm 'ACC, PR, PR, F1-score'; báo cáo hiểu hai chữ PR lần lượt là Precision và Recall theo bộ chỉ số phân lớp nhị phân chuẩn.")
-    add_body(doc, "C điều khiển mức phạt sai phân lớp: C lớn cố gắng khớp dữ liệu train chặt hơn. Gamma điều khiển phạm vi ảnh hưởng của mỗi điểm trong RBF kernel: gamma lớn tạo biên quyết định cục bộ hơn và có nguy cơ overfitting. Grid search giúp chọn cặp phù hợp trên validation thay vì tự chọn theo train.")
+    add_body(doc, "Grid search chạy 20 tổ hợp cho mỗi nhóm với C ∈ {0,01; 0,1; 1; 10; 100} và gamma ∈ {0,001; 0,01; 0,1; 1}. Tổng số lượt fit là 4 nhóm × 20 tổ hợp × 5 fold = 400. Chương trình tính Accuracy, Precision, Recall và F1-score cho từng tổ hợp. Cặp tham số có F1 validation trung bình cao nhất được chọn để refit. Cụm 'ACC, PR, PR, F1-score' trong đề được hiểu là Accuracy, Precision, Recall và F1-score.")
+    add_body(doc, "Tham số C quy định mức phạt đối với mẫu phân lớp sai. Gamma quy định mức ảnh hưởng của điểm dữ liệu trong RBF kernel. Việc thử các giá trị bằng grid search giúp chọn tham số dựa trên validation thay vì chọn theo kết quả train.")
 
     add_heading(doc, "4. KẾT QUẢ THỰC NGHIỆM", 1)
     add_heading(doc, "4.1. Siêu tham số và kết quả tổng hợp", 2)
@@ -339,9 +339,9 @@ def build_report():
     add_caption(doc, "Bảng 10. Cấu hình tốt nhất và chỉ số dự đoán ngoài fold (OOF)")
     add_picture(doc, "svm_group_comparison.png", 6.5,
                 "Hình 4. So sánh bốn mô hình SVM-RBF theo nhóm đặc trưng")
-    add_body(doc, "Nhóm học tập đạt kết quả tốt nhất với Accuracy 0,722 và F1 0,824, cao hơn baseline luôn dự đoán pass. Cặp C = 10 và gamma = 0,01 cho thấy biên quyết định có độ phức tạp vừa phải. Kết quả phù hợp với EDA: failures và higher là hai biến nổi bật, đều thuộc nhóm học tập.")
-    add_body(doc, "Ba nhóm còn lại có Accuracy khoảng 0,671–0,678 và F1 khoảng 0,803, rất gần baseline. Recall cao không có nghĩa mô hình tốt: mô hình gia đình dự đoán toàn bộ 395 mẫu là pass, nên Recall lớp pass bằng 1 nhưng không phát hiện được sinh viên fail nào. Đây là lý do cần xem Precision và ma trận nhầm lẫn cùng với F1.")
-    add_body(doc, "Các giá trị trong bảng được lấy từ chính lần chạy chương trình và file outputs/svm_group_summary.csv. Đối chiếu với Terminal cho thấy C, gamma, Accuracy, Precision, Recall, F1-score và bốn thành phần TN/FP/FN/TP hoàn toàn trùng khớp.")
+    add_body(doc, "Nhóm học tập cho kết quả cao nhất với C = 10, gamma = 0,01, Accuracy = 0,722 và F1 = 0,824. Accuracy của nhóm này cao hơn baseline khoảng 5,1 điểm phần trăm. Trong phần phân tích feature, failures và higher cũng là hai biến có kết quả nổi bật và đều thuộc nhóm học tập.")
+    add_body(doc, "Ba nhóm còn lại có Accuracy từ 0,671 đến 0,678, gần với baseline 0,671. Riêng nhóm gia đình dự đoán cả 395 mẫu là pass, do đó Recall của lớp pass bằng 1 nhưng TN bằng 0. Vì vậy Recall hoặc F1 cao ở đây chủ yếu do lớp pass chiếm đa số, không có nghĩa mô hình phân biệt tốt hai lớp.")
+    add_body(doc, "Các số trong bảng được đọc từ outputs/svm_group_summary.csv. Khi so sánh với kết quả in trên Terminal, các giá trị C, gamma, Accuracy, Precision, Recall, F1-score, TN, FP, FN và TP đều trùng nhau.")
 
     add_heading(doc, "4.2. Kết quả theo từng fold", 2)
     fold_rows = []
@@ -364,23 +364,23 @@ def build_report():
     add_table(doc, ["Nhóm", "TN", "FP", "FN", "TP"], cm_rows,
               widths=[5, 2, 2, 2, 2], font_size=9)
     add_caption(doc, "Bảng 12. Số dự đoán đúng/sai tổng hợp từ các fold")
-    add_body(doc, "Mô hình học tập nhận diện đúng 28/130 trường hợp fail và 257/265 trường hợp pass. Dù tốt nhất trong bốn nhóm, số false positive vẫn là 102, cho thấy mô hình còn bỏ sót nhiều sinh viên có nguy cơ không qua môn. Các nhóm còn lại hầu như nghiêng hoàn toàn về lớp pass.")
+    add_body(doc, "Mô hình của nhóm học tập dự đoán đúng 28/130 mẫu fail và 257/265 mẫu pass. Có 102 mẫu fail bị dự đoán thành pass. Vì vậy mô hình này tốt nhất trong bốn nhóm nhưng vẫn chưa nhận diện tốt sinh viên có nguy cơ không qua môn. Ma trận của ba nhóm còn lại cũng cho thấy mô hình nghiêng nhiều về lớp pass.")
 
     add_heading(doc, "5. THẢO LUẬN", 1)
     add_heading(doc, "5.1. Mức độ liên quan của bốn nhóm", 2)
-    add_body(doc, "Nhóm học tập có liên hệ rõ nhất với kết quả dự đoán. Failures phản ánh trực tiếp lịch sử học tập; higher phản ánh định hướng học lên; studytime, hỗ trợ học tập và absences bổ sung thông tin. Sự kết hợp này giúp mô hình vượt baseline nhưng mức cải thiện còn khiêm tốn.")
-    add_body(doc, "Nhóm lối sống có goout liên quan có ý nghĩa ở phân tích đơn biến, nhưng toàn nhóm không cung cấp đủ tín hiệu để tách lớp tốt. Nhóm gia đình có Medu và Fedu tương quan yếu; mô hình của nhóm này suy biến thành dự đoán lớp đa số. Nhóm mối quan hệ cũng chỉ tạo cải thiện rất nhỏ so với baseline.")
+    add_body(doc, "Kết quả cho thấy nhóm học tập chứa nhiều thông tin dự đoán hơn ba nhóm còn lại. Trong nhóm này, failures có tương quan âm rõ nhất và higher có p-value chi-square nhỏ hơn 0,05. Tuy nhiên mức tăng Accuracy so với baseline chỉ khoảng 5,1 điểm phần trăm.")
+    add_body(doc, "Trong nhóm lối sống, goout có ý nghĩa khi phân tích riêng nhưng mô hình của cả nhóm gần như dự đoán lớp pass. Medu và Fedu của nhóm gia đình chỉ có tương quan dương yếu, còn mô hình nhóm gia đình cho kết quả giống dự đoán lớp đa số. Nhóm mối quan hệ cũng chỉ tăng Accuracy rất ít so với baseline.")
 
     add_heading(doc, "5.2. Hạn chế", 2)
-    add_bullet(doc, "Dataset nhỏ (395 mẫu) và lệch lớp; các chỉ số có thể thay đổi theo cách chia fold.")
-    add_bullet(doc, "Lựa chọn siêu tham số và báo cáo trên cùng 5-fold CV phù hợp yêu cầu bài tập nhưng có thể hơi lạc quan. Nested cross-validation sẽ nghiêm ngặt hơn.")
-    add_bullet(doc, "F1 của lớp pass có thể cao với mô hình dự đoán lớp đa số; cần thêm macro-F1, balanced accuracy hoặc specificity khi phát triển tiếp.")
-    add_bullet(doc, "Phân tích chi-square/correlation là đơn biến và không chứng minh quan hệ nhân quả.")
-    add_bullet(doc, "Bốn nhóm không chứa G1 và G2. Nếu mục tiêu thực tế là dự đoán chính xác nhất, hai điểm này có thể là tín hiệu mạnh nhưng dễ làm lu mờ mục tiêu phân tích nhóm.")
+    add_bullet(doc, "Dataset chỉ có 395 mẫu và tỷ lệ pass/fail không cân bằng.")
+    add_bullet(doc, "Siêu tham số và kết quả được tính trên cùng 5-fold theo yêu cầu đề bài. Nested cross-validation có thể được dùng nếu cần đánh giá chặt chẽ hơn.")
+    add_bullet(doc, "F1 hiện được tính cho lớp pass nên dễ cao khi mô hình nghiêng về lớp đa số. Có thể bổ sung macro-F1, balanced accuracy và specificity.")
+    add_bullet(doc, "Chi-square và correlation chỉ xem từng feature riêng lẻ, không chứng minh quan hệ nguyên nhân.")
+    add_bullet(doc, "G1 và G2 không được sử dụng vì không nằm trong bốn nhóm feature của đề.")
 
     add_heading(doc, "6. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN", 1)
-    add_body(doc, "Bài tập đã hoàn thành pipeline từ mô tả dữ liệu, gán nhãn, phân tích feature, tiền xử lý, 5-fold cross-validation, grid search đến đánh giá SVM-RBF. Trong bốn nhóm, nhóm học tập cho kết quả tốt nhất với C = 10, gamma = 0,01, Accuracy = 0,722 và F1 = 0,824. Kết quả EDA và mô hình nhất quán khi failures và higher là các biến nổi bật.")
-    add_body(doc, "Tuy vậy, khả năng phát hiện sinh viên fail còn hạn chế. Hướng phát triển gồm: dùng class_weight hoặc resampling; tối ưu macro-F1/balanced accuracy; thử nested CV; kết hợp bốn nhóm trong một mô hình; so sánh với Logistic Regression, Random Forest và XGBoost; phân tích SHAP/permutation importance; và thu thập thêm dữ liệu qua nhiều khóa học.")
+    add_body(doc, "Qua quá trình thử nghiệm, nhóm học tập đạt kết quả tốt nhất với C = 10, gamma = 0,01, Accuracy = 0,722 và F1 = 0,824. Kết quả này phù hợp với phần phân tích dữ liệu vì failures và higher đều thuộc nhóm học tập và có mối liên hệ đáng chú ý với nhãn. Ba nhóm còn lại có kết quả gần baseline nên chưa thể hiện khả năng phân biệt pass/fail khi sử dụng riêng.")
+    add_body(doc, "Mô hình vẫn dự đoán nhầm nhiều mẫu fail thành pass. Nếu tiếp tục phát triển, em sẽ thử class_weight='balanced' hoặc resampling, đánh giá thêm macro-F1 và balanced accuracy, kết hợp bốn nhóm feature trong cùng một mô hình, sau đó so sánh SVM với Logistic Regression, Random Forest và XGBoost.")
 
     add_heading(doc, "TÀI LIỆU THAM KHẢO", 1)
     refs = [
@@ -394,7 +394,7 @@ def build_report():
         p = doc.add_paragraph(ref)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
-    add_body(doc, "Code nộp kèm gồm file svm_student_performance.py, dataset student-mat.csv và requirements.txt. Hướng dẫn chạy nằm trong README.md; các file CSV ở thư mục outputs lưu toàn bộ grid search, chỉ số từng fold và kết quả kiểm định để có thể truy vết các con số trong báo cáo.")
+    add_body(doc, "Bài nộp kèm theo file svm_student_performance.py, student-mat.csv và requirements.txt. Thư mục outputs lưu kết quả kiểm định, kết quả từng fold, toàn bộ grid search và các hình được sử dụng trong báo cáo.")
 
     # Footer và số trang
     for sec in doc.sections:
