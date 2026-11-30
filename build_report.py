@@ -177,7 +177,7 @@ def build_report():
     info.add_run("Lớp: .............................................................\n")
     info.add_run("Giảng viên: .....................................................")
     doc.add_paragraph("\n\n\n")
-    date = doc.add_paragraph("Đà Nẵng, ngày 29 tháng 11 năm 2026")
+    date = doc.add_paragraph("Đà Nẵng, ngày 30 tháng 11 năm 2026")
     date.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_page_break()
 
@@ -236,6 +236,47 @@ def build_report():
     add_caption(doc, "Bảng 3. Phân nhóm đặc trưng theo yêu cầu đề bài")
     add_body(doc, "Các biến yes/no và biến định danh (ví dụ Mjob, Fjob, guardian) được xem là categorical. Các biến số đếm hoặc thang thứ bậc được xử lý như numeric. Việc phân loại này quyết định phép kiểm định và phương pháp tiền xử lý ở các phần tiếp theo.")
 
+    add_heading(doc, "2.2.1. Ý nghĩa của từng đặc trưng", 3)
+    feature_meanings = {
+        "Học tập": [
+            ["studytime", "Thời gian dành cho việc học ngoài giờ học trên lớp"],
+            ["failures", "Số lần học sinh từng bị trượt hoặc không đạt yêu cầu trong các môn học"],
+            ["schoolsup", "Học sinh có nhận được hỗ trợ học tập bổ sung từ nhà trường hay không"],
+            ["famsup", "Học sinh có nhận được sự hỗ trợ học tập từ gia đình hay không"],
+            ["paid", "Học sinh có tham gia các lớp học thêm có trả phí hay không"],
+            ["higher", "Học sinh có mong muốn tiếp tục học lên bậc học cao hơn hay không"],
+            ["internet", "Học sinh có Internet tại nhà hay không"],
+            ["absences", "Số buổi học sinh nghỉ học"],
+        ],
+        "Lối sống": [
+            ["freetime", "Thời gian rảnh sau giờ học"],
+            ["goout", "Tần suất đi chơi với bạn bè"],
+            ["Dalc", "Mức độ sử dụng rượu bia vào các ngày trong tuần"],
+            ["Walc", "Mức độ sử dụng rượu bia vào cuối tuần"],
+            ["health", "Tình trạng sức khỏe hiện tại"],
+            ["activities", "Học sinh có tham gia các hoạt động ngoại khóa hay không"],
+        ],
+        "Gia đình": [
+            ["Medu", "Trình độ học vấn của mẹ"],
+            ["Fedu", "Trình độ học vấn của bố"],
+            ["Mjob", "Nghề nghiệp của mẹ"],
+            ["Fjob", "Nghề nghiệp của bố"],
+            ["famsize", "Quy mô gia đình (số thành viên)"],
+            ["Pstatus", "Tình trạng chung sống của bố mẹ (cùng sống hoặc không cùng sống)"],
+        ],
+        "Mối quan hệ": [
+            ["romantic", "Học sinh có đang trong một mối quan hệ tình cảm hay không"],
+            ["famrel", "Mức độ hòa thuận, chất lượng mối quan hệ trong gia đình"],
+            ["guardian", "Người giám hộ chính của học sinh (bố, mẹ hoặc người khác)"],
+        ],
+    }
+    table_number = 4
+    for group_name, meaning_rows in feature_meanings.items():
+        add_table(doc, ["Feature", "Ý nghĩa"], meaning_rows,
+                  widths=[4, 12], font_size=8.5)
+        add_caption(doc, f"Bảng {table_number}. Ý nghĩa các feature thuộc nhóm {group_name.lower()}")
+        table_number += 1
+
     add_heading(doc, "2.3. Phân tích đặc trưng categorical bằng chi-square", 2)
     chi_rows = []
     for _, row in chi.iterrows():
@@ -246,7 +287,7 @@ def build_report():
         ])
     add_table(doc, ["Feature", "χ²", "df", "p-value", "Ý nghĩa 5%", "Khoảng tỷ lệ pass"],
               chi_rows, widths=[3.1, 2, 1.2, 2.4, 2.4, 3.5], font_size=7.8)
-    add_caption(doc, "Bảng 4. Kết quả kiểm định chi-square giữa feature categorical và nhãn")
+    add_caption(doc, "Bảng 8. Kết quả kiểm định chi-square giữa feature categorical và nhãn")
     add_picture(doc, "categorical_pass_rates.png", 6.4,
                 "Hình 2. Tỷ lệ pass theo từng mức của feature categorical")
     doc.add_page_break()
@@ -262,7 +303,7 @@ def build_report():
         ])
     add_table(doc, ["Feature", "r", "p-value", "Ý nghĩa 5%", "TB fail", "TB pass"],
               num_rows, widths=[3, 2, 2.4, 2.5, 2.4, 2.4], font_size=7.9)
-    add_caption(doc, "Bảng 5. Tương quan point-biserial giữa feature numeric và nhãn")
+    add_caption(doc, "Bảng 9. Tương quan point-biserial giữa feature numeric và nhãn")
     add_picture(doc, "numeric_boxplots.png", 6.4,
                 "Hình 3. Boxplot của các feature numeric theo nhãn")
     add_body(doc, "Failures có tương quan âm mạnh nhất trong các biến được chọn (r = -0,338; p < 0,001): nhóm fail có số lần trượt trước đó trung bình 0,692, cao hơn nhóm pass (0,158). Goout cũng tương quan âm có ý nghĩa (r = -0,183; p < 0,001). Medu và Fedu có tương quan dương nhưng yếu. Các hệ số còn lại nhỏ và không có ý nghĩa thống kê ở mức 5%. Tương quan không đồng nghĩa với quan hệ nhân quả.")
@@ -295,11 +336,12 @@ def build_report():
         ])
     add_table(doc, ["Nhóm", "C", "Gamma", "ACC", "Precision", "Recall", "F1"],
               model_rows, widths=[3.2, 1.5, 1.7, 2, 2.3, 2, 2], font_size=8.2)
-    add_caption(doc, "Bảng 6. Cấu hình tốt nhất và chỉ số dự đoán ngoài fold (OOF)")
+    add_caption(doc, "Bảng 10. Cấu hình tốt nhất và chỉ số dự đoán ngoài fold (OOF)")
     add_picture(doc, "svm_group_comparison.png", 6.5,
                 "Hình 4. So sánh bốn mô hình SVM-RBF theo nhóm đặc trưng")
     add_body(doc, "Nhóm học tập đạt kết quả tốt nhất với Accuracy 0,722 và F1 0,824, cao hơn baseline luôn dự đoán pass. Cặp C = 10 và gamma = 0,01 cho thấy biên quyết định có độ phức tạp vừa phải. Kết quả phù hợp với EDA: failures và higher là hai biến nổi bật, đều thuộc nhóm học tập.")
     add_body(doc, "Ba nhóm còn lại có Accuracy khoảng 0,671–0,678 và F1 khoảng 0,803, rất gần baseline. Recall cao không có nghĩa mô hình tốt: mô hình gia đình dự đoán toàn bộ 395 mẫu là pass, nên Recall lớp pass bằng 1 nhưng không phát hiện được sinh viên fail nào. Đây là lý do cần xem Precision và ma trận nhầm lẫn cùng với F1.")
+    add_body(doc, "Các giá trị trong bảng được lấy từ chính lần chạy chương trình và file outputs/svm_group_summary.csv. Đối chiếu với Terminal cho thấy C, gamma, Accuracy, Precision, Recall, F1-score và bốn thành phần TN/FP/FN/TP hoàn toàn trùng khớp.")
 
     add_heading(doc, "4.2. Kết quả theo từng fold", 2)
     fold_rows = []
@@ -311,7 +353,7 @@ def build_report():
         ])
     add_table(doc, ["Nhóm", "Fold", "Train", "Valid", "ACC", "P", "R", "F1"],
               fold_rows, widths=[3, 1.2, 1.5, 1.5, 1.8, 1.8, 1.8, 1.8], font_size=7.2)
-    add_caption(doc, "Bảng 7. Chỉ số validation của từng lượt xoay vòng")
+    add_caption(doc, "Bảng 11. Chỉ số validation của từng lượt xoay vòng")
 
     add_heading(doc, "4.3. Ma trận nhầm lẫn", 2)
     add_picture(doc, "confusion_matrices.png", 6.1,
@@ -321,7 +363,7 @@ def build_report():
         cm_rows.append([row["nhom"], int(row["tn"]), int(row["fp"]), int(row["fn"]), int(row["tp"])])
     add_table(doc, ["Nhóm", "TN", "FP", "FN", "TP"], cm_rows,
               widths=[5, 2, 2, 2, 2], font_size=9)
-    add_caption(doc, "Bảng 8. Số dự đoán đúng/sai tổng hợp từ các fold")
+    add_caption(doc, "Bảng 12. Số dự đoán đúng/sai tổng hợp từ các fold")
     add_body(doc, "Mô hình học tập nhận diện đúng 28/130 trường hợp fail và 257/265 trường hợp pass. Dù tốt nhất trong bốn nhóm, số false positive vẫn là 102, cho thấy mô hình còn bỏ sót nhiều sinh viên có nguy cơ không qua môn. Các nhóm còn lại hầu như nghiêng hoàn toàn về lớp pass.")
 
     add_heading(doc, "5. THẢO LUẬN", 1)
