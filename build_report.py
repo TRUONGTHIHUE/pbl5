@@ -15,6 +15,7 @@ from docx.shared import Cm, Inches, Pt, RGBColor
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "outputs"
 REPORT_PATH = ROOT / "Bao_cao_SVM_du_doan_qua_mon.docx"
+SOURCE_PATH = ROOT / "svm_student_performance.py"
 
 
 def set_cell_text(cell, text, bold=False, size=9):
@@ -138,6 +139,22 @@ def add_code(doc, code, caption=None):
     return p
 
 
+def source_excerpt(start_line, end_line):
+    """Lấy nguyên văn mã nguồn và giữ số dòng để đưa vào báo cáo."""
+    source_lines = SOURCE_PATH.read_text(encoding="utf-8").splitlines()
+    if start_line < 1 or end_line > len(source_lines) or start_line > end_line:
+        raise ValueError(f"Khoảng dòng không hợp lệ: {start_line}-{end_line}")
+    return "\n".join(
+        f"{line_number:>3} | {source_lines[line_number - 1]}"
+        for line_number in range(start_line, end_line + 1)
+    )
+
+
+def source_excerpts(*ranges):
+    """Ghép các đoạn mã không liền nhau trong cùng một khối đối chiếu."""
+    return "\n...\n".join(source_excerpt(start, end) for start, end in ranges)
+
+
 def fmt_p(value):
     if value < 0.001:
         return f"{value:.2e}"
@@ -244,15 +261,8 @@ def build_report():
         ["Số fail", "130 (32,91%)"],
     ], widths=[5, 10], font_size=10)
     add_caption(doc, "Bảng 1. Thống kê tổng quát của dataset môn Toán")
-    add_code(doc, """
-data = pd.read_csv(path, sep=";")
-if data.shape != (395, 33):
-    raise ValueError("Dataset không đúng kích thước 395 x 33")
-if data.isna().any().any():
-    raise ValueError("Dataset có giá trị thiếu")
-if data.duplicated().any():
-    raise ValueError("Dataset có dòng trùng")
-""", "Mã lệnh đọc và kiểm tra dataset:")
+    add_code(doc, source_excerpt(72, 89),
+             "Mã nguồn trực tiếp — đọc và kiểm tra dataset (dòng 72–89):")
 
     rows = []
     for _, row in features.iterrows():
@@ -260,14 +270,8 @@ if data.duplicated().any():
     add_table(doc, ["Feature", "Kiểu dữ liệu", "Vai trò trong bài"], rows,
               widths=[4, 3, 9], font_size=7.7)
     add_caption(doc, "Bảng 2. Danh sách 33 cột gốc và vai trò sử dụng")
-    add_code(doc, """
-summary = pd.DataFrame({
-    "feature": data.drop(columns="label").columns,
-    "dtype": [str(dtype) for dtype in data.drop(columns="label").dtypes],
-})
-summary.to_csv(output_dir / "dataset_features.csv",
-               index=False, encoding="utf-8-sig")
-""", "Mã lệnh lấy danh sách feature và kiểu dữ liệu:")
+    add_code(doc, source_excerpt(95, 120),
+             "Mã nguồn trực tiếp — lấy feature, kiểu dữ liệu và phân bố nhãn (dòng 95–120):")
     add_picture(doc, "label_distribution.png", 5.7,
                 "Hình 1. Phân bố nhãn pass/fail theo điểm G3")
     add_body(doc, "Trong 395 mẫu có 265 mẫu pass và 130 mẫu fail. Lớp pass chiếm 67,09%, vì vậy dữ liệu bị lệch lớp. Nếu dự đoán tất cả mẫu là pass thì Accuracy đã đạt 67,09% và F1 của lớp pass khoảng 0,803. Do đó, khi đọc kết quả cần xem thêm Precision, Recall và ma trận nhầm lẫn, không chỉ dựa vào Accuracy hoặc F1.")
@@ -281,17 +285,8 @@ summary.to_csv(output_dir / "dataset_features.csv",
     ]
     add_table(doc, ["Nhóm", "Danh sách đặc trưng"], groups, widths=[4, 12], font_size=9)
     add_caption(doc, "Bảng 3. Phân nhóm đặc trưng theo yêu cầu đề bài")
-    add_code(doc, """
-FEATURE_GROUPS = {
-    "Học tập": ["studytime", "failures", "schoolsup", "famsup",
-                 "paid", "higher", "internet", "absences"],
-    "Lối sống": ["freetime", "goout", "Dalc", "Walc",
-                  "health", "activities"],
-    "Gia đình": ["Medu", "Fedu", "Mjob", "Fjob",
-                  "famsize", "Pstatus"],
-    "Mối quan hệ": ["romantic", "famrel", "guardian"],
-}
-""", "Mã lệnh khai báo bốn nhóm feature:")
+    add_code(doc, source_excerpt(37, 61),
+             "Mã nguồn trực tiếp — khai báo bốn nhóm và kiểu feature (dòng 37–61):")
     add_body(doc, "Các biến yes/no và biến định danh như Mjob, Fjob, guardian được xếp vào loại categorical. Các biến số đếm hoặc có thang điểm được xử lý ở dạng numeric. Categorical được kiểm định chi-square và one-hot encoding; numeric được phân tích tương quan và MinMax scaling.")
 
     add_heading(doc, "2.2.1. Ý nghĩa của từng đặc trưng", 3)
@@ -337,19 +332,12 @@ FEATURE_GROUPS = {
 
     add_heading(doc, "2.2.2. Gán nhãn từ điểm G3", 3)
     add_body(doc, "Nhãn được gán đúng theo đề: pass = 1 khi G3 ≥ 10 và fail = 0 khi G3 < 10. Cột G3 chỉ được dùng để tạo nhãn, không được đưa vào tập feature của mô hình.")
-    add_code(doc, """
-data["label"] = (data["G3"] >= 10).astype(int)
-label_counts = data["label"].value_counts().sort_index()
-# Kết quả: fail = 130, pass = 265
-""", "Mã lệnh gán nhãn và đếm số mẫu:")
+    add_code(doc, source_excerpts((90, 92), (114, 120)),
+             "Mã nguồn trực tiếp — gán nhãn và đếm số mẫu (dòng 90–92, 114–120):")
 
     add_heading(doc, "2.3. Phân tích đặc trưng categorical bằng chi-square", 2)
-    add_code(doc, """
-for feature in sorted(CATEGORICAL_FEATURES):
-    table = pd.crosstab(data[feature], data["label"])
-    chi2, p_value, dof, _ = chi2_contingency(table)
-    significant = p_value < 0.05
-""", "Mã lệnh kiểm định chi-square:")
+    add_code(doc, source_excerpt(137, 154),
+             "Mã nguồn trực tiếp — kiểm định chi-square và lưu CSV (dòng 137–154):")
     chi_rows = []
     for _, row in chi.iterrows():
         chi_rows.append([
@@ -366,13 +354,8 @@ for feature in sorted(CATEGORICAL_FEATURES):
     add_body(doc, "Với ngưỡng α = 0,05, chỉ feature higher có p-value nhỏ hơn 0,05 (χ² = 8,353; p = 0,00385). Điều này cho thấy higher có liên hệ với nhãn pass/fail trong tập dữ liệu đang xét. Romantic, schoolsup và guardian có p-value gần 0,05 nhưng vẫn chưa đạt ngưỡng. Các feature còn lại chưa cho thấy mối liên hệ có ý nghĩa thống kê. Kết quả này chỉ thể hiện sự liên hệ, không chứng minh quan hệ nguyên nhân.")
 
     add_heading(doc, "2.4. Phân tích đặc trưng numeric", 2)
-    add_code(doc, """
-for feature in sorted(NUMERIC_FEATURES):
-    r, p_value = pointbiserialr(data["label"], data[feature])
-
-sns.boxplot(data=plot_data, x="Ket_qua", y=feature,
-            hue="Ket_qua", legend=False)
-""", "Mã lệnh tính tương quan và vẽ boxplot:")
+    add_code(doc, source_excerpts((156, 171), (194, 207)),
+             "Mã nguồn trực tiếp — tính tương quan và vẽ boxplot (dòng 156–171, 194–207):")
     num_rows = []
     for _, row in numeric.iterrows():
         num_rows.append([
@@ -393,44 +376,22 @@ sns.boxplot(data=plot_data, x="Ket_qua", y=feature,
     add_bullet(doc, "Lượt 1: fold 1 validation; fold 2–5 train.")
     add_bullet(doc, "Lượt 2: fold 2 validation; fold 1, 3–5 train.")
     add_bullet(doc, "Tiếp tục xoay vòng đến khi mỗi fold đã làm validation đúng một lần.")
-    add_code(doc, """
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-for fold, (train_index, valid_index) in enumerate(cv.split(X, y), start=1):
-    X_train, X_valid = X.iloc[train_index], X.iloc[valid_index]
-    y_train, y_valid = y.iloc[train_index], y.iloc[valid_index]
-""", "Mã lệnh chia 5 fold theo kiểu xoay vòng:")
+    add_code(doc, source_excerpts((229, 231), (297, 313)),
+             "Mã nguồn trực tiếp — chia 5 fold và train/validation xoay vòng (dòng 229–231, 297–313):")
 
     add_heading(doc, "3.2. Feature engineering không gây rò rỉ dữ liệu", 2)
     add_body(doc, "Mỗi nhóm feature dùng một Pipeline gồm ColumnTransformer và SVC. OneHotEncoder chuyển các giá trị categorical thành các cột nhị phân. MinMaxScaler chuẩn hóa các feature numeric. Encoder và scaler được fit trên tập train của từng fold, sau đó mới áp dụng cho validation để tránh rò rỉ dữ liệu.")
     add_bullet(doc, "Categorical: one-hot encoding, handle_unknown='ignore'.")
     add_bullet(doc, "Numeric: MinMax scaling về khoảng quan sát được trong train.")
     add_bullet(doc, "Mô hình: SVC(kernel='rbf'), không tự thêm class_weight vì đề bài không yêu cầu.")
-    add_code(doc, """
-preprocessor = ColumnTransformer([
-    ("categorical", OneHotEncoder(handle_unknown="ignore",
-                                   sparse_output=False), categorical),
-    ("numeric", MinMaxScaler(), numeric),
-])
-pipeline = Pipeline([
-    ("preprocess", preprocessor),
-    ("svm", SVC(kernel="rbf")),
-])
-""", "Mã lệnh feature engineering và tạo SVM-RBF:")
+    add_code(doc, source_excerpt(210, 226),
+             "Mã nguồn trực tiếp — feature engineering và tạo SVM-RBF (dòng 210–226):")
 
     add_heading(doc, "3.3. Grid search và tiêu chí đánh giá", 2)
     add_body(doc, "Grid search chạy 20 tổ hợp cho mỗi nhóm với C ∈ {0,01; 0,1; 1; 10; 100} và gamma ∈ {0,001; 0,01; 0,1; 1}. Tổng số lượt fit là 4 nhóm × 20 tổ hợp × 5 fold = 400. Chương trình tính Accuracy, Precision, Recall và F1-score cho từng tổ hợp. Cặp tham số có F1 validation trung bình cao nhất được chọn để refit. Cụm 'ACC, PR, PR, F1-score' trong đề được hiểu là Accuracy, Precision, Recall và F1-score.")
     add_body(doc, "Tham số C quy định mức phạt đối với mẫu phân lớp sai. Gamma quy định mức ảnh hưởng của điểm dữ liệu trong RBF kernel. Việc thử các giá trị bằng grid search giúp chọn tham số dựa trên validation thay vì chọn theo kết quả train.")
-    add_code(doc, """
-param_grid = {
-    "svm__C": [0.01, 0.1, 1, 10, 100],
-    "svm__gamma": [0.001, 0.01, 0.1, 1],
-}
-scoring = {"accuracy": "accuracy", "precision": "precision",
-           "recall": "recall", "f1": "f1"}
-search = GridSearchCV(pipeline, param_grid, scoring=scoring,
-                      refit="f1", cv=cv, n_jobs=-1)
-search.fit(X, y)
-""", "Mã lệnh grid search và chọn tham số theo F1:")
+    add_code(doc, source_excerpts((37, 39), (229, 258)),
+             "Mã nguồn trực tiếp — danh sách tham số, grid search và tiêu chí đánh giá (dòng 37–39, 229–258):")
 
     add_heading(doc, "4. KẾT QUẢ THỰC NGHIỆM", 1)
     add_heading(doc, "4.1. Siêu tham số và kết quả tổng hợp", 2)
@@ -449,14 +410,8 @@ search.fit(X, y)
     add_body(doc, "Nhóm học tập cho kết quả cao nhất với C = 10, gamma = 0,01, Accuracy = 0,722 và F1 = 0,824. Accuracy của nhóm này cao hơn baseline khoảng 5,1 điểm phần trăm. Trong phần phân tích feature, failures và higher cũng là hai biến có kết quả nổi bật và đều thuộc nhóm học tập.")
     add_body(doc, "Ba nhóm còn lại có Accuracy từ 0,671 đến 0,678, gần với baseline 0,671. Riêng nhóm gia đình dự đoán cả 395 mẫu là pass, do đó Recall của lớp pass bằng 1 nhưng TN bằng 0. Vì vậy Recall hoặc F1 cao ở đây chủ yếu do lớp pass chiếm đa số, không có nghĩa mô hình phân biệt tốt hai lớp.")
     add_body(doc, "Các số trong bảng được đọc từ outputs/svm_group_summary.csv. Khi so sánh với kết quả in trên Terminal, các giá trị C, gamma, Accuracy, Precision, Recall, F1-score, TN, FP, FN và TP đều trùng nhau.")
-    add_code(doc, """
-predictions = cross_val_predict(best_pipeline, X, y, cv=cv, n_jobs=-1)
-acc = accuracy_score(y, predictions)
-precision = precision_score(y, predictions, zero_division=0)
-recall = recall_score(y, predictions, zero_division=0)
-f1 = f1_score(y, predictions, zero_division=0)
-tn, fp, fn, tp = confusion_matrix(y, predictions).ravel()
-""", "Mã lệnh tính các chỉ số và ma trận nhầm lẫn:")
+    add_code(doc, source_excerpt(277, 295),
+             "Mã nguồn trực tiếp — chọn tham số, tính chỉ số và ma trận nhầm lẫn (dòng 277–295):")
 
     add_heading(doc, "4.2. Kết quả theo từng fold", 2)
     fold_rows = []
