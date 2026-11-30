@@ -7,7 +7,11 @@ if not exist ".venv\Scripts\python.exe" (
     if errorlevel 1 goto :error
 )
 
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install --upgrade pip
+if errorlevel 1 goto :error
+
+rem Chi cai wheel da bien dich san; khong can Visual Studio/C++ compiler.
+.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
 if errorlevel 1 goto :error
 
 .venv\Scripts\python.exe svm_student_performance.py

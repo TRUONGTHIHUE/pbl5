@@ -21,6 +21,10 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe svm_student_performance.py
 ```
 
+Các phiên bản trong `requirements.txt` có binary wheel cho Windows Python 3.14,
+không cần cài Visual Studio hoặc tự biên dịch pandas. Nếu chạy bằng file BAT,
+pip sẽ tự nâng cấp và chỉ cài các wheel có sẵn.
+
 Kết quả chi tiết và hình ảnh được tạo trong thư mục `outputs`.
 
 Trong VS Code, chọn **File → Open Folder**, mở thư mục này, chọn **Terminal → New Terminal**
