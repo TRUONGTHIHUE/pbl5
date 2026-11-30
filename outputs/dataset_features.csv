@@ -1,0 +1,34 @@
+﻿feature,dtype,vai_tro
+school,object,Không dùng
+sex,object,Không dùng
+age,int64,Không dùng
+address,object,Không dùng
+famsize,object,Gia đình
+Pstatus,object,Gia đình
+Medu,int64,Gia đình
+Fedu,int64,Gia đình
+Mjob,object,Gia đình
+Fjob,object,Gia đình
+reason,object,Không dùng
+guardian,object,Mối quan hệ
+traveltime,int64,Không dùng
+studytime,int64,Học tập
+failures,int64,Học tập
+schoolsup,object,Học tập
+famsup,object,Học tập
+paid,object,Học tập
+activities,object,Lối sống
+nursery,object,Không dùng
+higher,object,Học tập
+internet,object,Học tập
+romantic,object,Mối quan hệ
+famrel,int64,Mối quan hệ
+freetime,int64,Lối sống
+goout,int64,Lối sống
+Dalc,int64,Lối sống
+Walc,int64,Lối sống
+health,int64,Lối sống
+absences,int64,Học tập
+G1,int64,Không dùng (điểm kỳ trước)
+G2,int64,Không dùng (điểm kỳ trước)
+G3,int64,Tạo nhãn

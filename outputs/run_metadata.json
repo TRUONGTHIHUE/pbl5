@@ -1,0 +1,27 @@
+{
+  "rows": 395,
+  "original_columns": 33,
+  "missing_values": 0,
+  "duplicate_rows": 0,
+  "pass_count": 265,
+  "fail_count": 130,
+  "label_rule": "pass nếu G3 >= 10; fail nếu G3 < 10",
+  "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+  "selection_metric": "mean validation F1-score",
+  "C_values": [
+    0.01,
+    0.1,
+    1,
+    10,
+    100
+  ],
+  "gamma_values": [
+    0.001,
+    0.01,
+    0.1,
+    1
+  ],
+  "dataset_file": "student-mat.csv",
+  "dataset_sha256": "e47f9ee225e1ee6e69b7564e6dac7123e80b8486677fe111f351964cef5dec80",
+  "dataset_source": "UCI Student Performance, ID 320, môn Toán"
+}
