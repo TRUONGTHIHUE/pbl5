@@ -3,6 +3,36 @@ from pathlib import Path
 import sys
 
 
+
+def password_details(value):
+    """Return only format metadata; never return password contents."""
+    if not isinstance(value, str):
+        return ['PASSWORD_REASON: can kieu string.']
+    n = len(value)
+    lines = [
+        'PASSWORD_LENGTH: ' + str(n),
+        'LEADING_SPACES: ' + str(n - len(value.lstrip(' '))),
+        'TRAILING_SPACES: ' + str(n - len(value.rstrip(' '))),
+    ]
+    bad = [i + 1 for i, c in enumerate(value) if ord(c) < 32 or ord(c) > 126]
+    lines.append('NON_ASCII_OR_CONTROL_POSITIONS: ' + (','.join(map(str, bad)) if bad else 'none'))
+    if n == 0:
+        lines.append('PASSWORD_REASON: chuoi rong, chi hop le voi mang Wi-Fi mo.')
+    elif n == 64:
+        if all(c in '0123456789abcdefABCDEF' for c in value):
+            lines.append('PASSWORD_REASON: 64 ky tu hex, hop le ve dinh dang.')
+        else:
+            lines.append('PASSWORD_REASON: 64 ky tu thi phai la HEX; chuoi nay khong phai HEX.')
+    elif not 8 <= n <= 63:
+        lines.append('PASSWORD_REASON: mat khau thong thuong phai dai 8-63 ky tu.')
+    elif bad:
+        lines.append('PASSWORD_REASON: co ky tu an/dieu khien hoac ngoai ASCII tai vi tri neu tren.')
+    else:
+        lines.append('PASSWORD_REASON: hop le ve dinh dang; dau cach thong thuong duoc chap nhan.')
+    lines.append('Chu y: dinh dang hop le chua chung minh mat khau khop router.')
+    return lines
+
+
 def main():
     candidates = [Path(__file__).resolve().parent,
                   Path(__file__).resolve().parent / 'pc', Path.cwd() / 'pc']
@@ -27,6 +57,7 @@ def main():
         print('  ' + field + ': ' + state + ' (kieu ' + kind + ')')
         return bool(valid)
 
+    print('STORE_FIELDS_DIAGNOSTIC_V2')
     failures = 0
     for label, uid in [('STORE01', 'C79A0C03'), ('STORE02', 'F0780E04'),
                        ('STORE03', 'CD4B1E03')]:
@@ -50,6 +81,8 @@ def main():
                 check('wifiPassword', data.get('wifiPassword'), valid_wifi('diagnostic', data.get('wifiPassword'))),
                 check('enabled (co the khong co)', data.get('enabled'), data.get('enabled') is not False),
             ]
+            for detail in password_details(data.get('wifiPassword')):
+                print('  ' + detail)
             if all(results):
                 print('  STORE_FIELDS_OK: cac truong dap ung kiem tra dinh dang.')
             else:
